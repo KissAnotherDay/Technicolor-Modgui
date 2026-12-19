@@ -81,10 +81,33 @@ local isIntRemman = "0" -- Quantenna
 
 local stbLimit = false
 
+-- With a fixed channel the ACS rescan does not make the driver scan, so the neighbour list stays empty.
+-- Start the scan on the driver ourselves (the same thing "wl -i wlX scan" does).
+local function startDriverScan(iface)
+  iface = iface and tostring(iface) or ""
+  if not match(iface, "^wl%d+$") then return end
+  local lfs = require("lfs")
+  local wl = "wl"
+  for _, path in ipairs({"/usr/sbin/wl", "/usr/bin/wl", "/sbin/wl", "/bin/wl"}) do
+    if lfs.attributes(path, "mode") then
+      wl = path
+      break
+    end
+  end
+  require("modgui").execute(wl .. " -i " .. iface .. " scan")
+  -- the scan is asynchronous: give the driver time to collect the results
+  ngx.sleep(8)
+end
+
 -- Return the acs data for selected radio to generate Analyzer graph
-local function getAcsData(cradio, delay)
+local function getAcsData(cradio, delay, scanIface)
   local json = require("dkjson")
   local bsslistData = proxy.get("rpc.wireless.bssid.@" .. cradio .. ".bsslist.")
+  -- No neighbour list yet (typical with a fixed channel): start a scan on the driver and wait for it
+  if scanIface and (not bsslistData or not next(bsslistData)) then
+    startDriverScan(scanIface)
+    delay = true
+  end
   --Timeout of 30 secs Delay is introduced to get values from bsslistData when the rescan button is clicked
   if delay then
     local step = 0
@@ -111,9 +134,10 @@ if ngx.req.get_method() == "POST" and  ngx.req.get_post_args().action =="rescan"
    local cradio = ngx.req.get_post_args().curradio
    local rescan_val = format ('rpc.wireless.radio.@%s.acs.rescan', cradio)
    proxy.set(rescan_val, "1")
+   startDriverScan(ngx.req.get_post_args().iface)
    getAcsData(cradio, true)
 elseif getWifiAnalyzer and getargs.getAcsData then
-   getAcsData(getradio)
+   getAcsData(getradio, false, getWifiAnalyzer)
 end
 
 local radios = {}
@@ -2165,6 +2189,10 @@ function get_random_color() {\
           name : "curradio",\
           value : "');  ngx.print(radio); ngx.print('"\
         });\
+        params.push({\
+          name : "iface",\
+          value : "');  ngx.print(getWifiAnalyzer); ngx.print('"\
+        });\
         params.push(tch.elementCSRFtoken());\
         tch.showProgress("');  ngx.print(T"Re-scanning"); ngx.print('...");\
         $.post("/modals/wireless-modal.lp", params, function(acsData){\
@@ -2175,6 +2203,8 @@ function get_random_color() {\
               generateGraph(data.ssid,data.channel,data.rssi,data.cap,data.chan_descr);\
             });\
           }\
+        }, "json").fail(function() {\
+          tch.removeProgress();\
         });\
       });\
       initializeAnalyzer();\
