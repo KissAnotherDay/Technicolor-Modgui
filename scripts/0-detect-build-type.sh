@@ -8,6 +8,7 @@ case "$branch_name" in
   stable) type=STABLE ;;
   preview) type=PREVIEW ;;
   master) type=DEV ;;
+  main) type=STABLE ;;
   personal_edit) type=STABLE ;;
   *) type="$branch_name" ;;
 esac
