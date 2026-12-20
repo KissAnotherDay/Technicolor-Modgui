@@ -464,6 +464,7 @@ local modules = {
     createMessages = function(m) local c = {} for _, x in ipairs(m or {}) do c[#c + 1] = x.content end return "<MSGS " .. table.concat(c, ";") .. ">" end,
     createSwitch = function(label, name, value) return "<SWITCH " .. name .. "=" .. tostring(value) .. ">" end,
     createLabel = function(label, text) return "<LABEL " .. tostring(text) .. ">" end,
+    createSimpleLight = function(value, text) return "<LIGHT " .. tostring(value) .. " " .. tostring(text) .. ">" end,
     createFooter = function() return "<FOOTER>" end,
   },
   ["web.post_helper"] = {

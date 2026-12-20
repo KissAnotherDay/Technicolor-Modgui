@@ -51,7 +51,8 @@ local function render(values)
   lp.include('easymesh-history.lp')
   return table.concat(output)
 end
-assert(render(nil) == '')
+-- a failing source must not make the section disappear: it shows the empty message
+assert(render(nil):find('No topology changes recorded.', 1, true))
 assert(render({}):find('No topology changes recorded.', 1, true))
 local html = render({'first', 'invalid', 'malformed', 'second'})
 local first = assert(html:find('Extender connected', 1, true))
@@ -70,7 +71,7 @@ recorded[1].before = {link='Ethernet'}
 recorded[1].after = {parent='AA:BB:CC:DD:EE:FF'}
 assert(render(false):find('Ethernet → AA:BB:CC:DD:EE:FF', 1, true))
 recorded = false
-assert(render(false) == '')
+assert(render(false):find('No topology changes recorded.', 1, true))
 ''')
 
     def test_history_polls_only_topology_fields_and_skips_partial_snapshots(self):

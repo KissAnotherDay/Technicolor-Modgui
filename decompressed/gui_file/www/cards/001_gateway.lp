@@ -30,7 +30,7 @@ if session:hasAccess("/modals/gateway-modal.lp") then
    switchName = nil
 end
 
-local isAgthf = string.find(webp, "gateway_AGTHF", 1, true) ~= nil
+local isAgthf = webp ~= nil and string.find(webp, "gateway_AGTHF", 1, true) ~= nil
 local contentStyle = isAgthf and ' style="overflow: hidden;"' or ''
 local pStyle = isAgthf and ' style="margin-bottom: 0px;"' or ''
 local divStyle = isAgthf and ' style="text-align: center; margin-top: -19px;"' or ' style="text-align: center;"'

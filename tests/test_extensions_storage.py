@@ -75,12 +75,10 @@ dofile(arg[1])
         self.assertEqual(result.returncode, 0, result.stderr)
         return result.stdout
 
-    def test_active_internal_and_raw_or_partitioned_usb_space(self):
+    def test_usb_requirement_is_shown_on_the_usb_applications(self):
+        # The available space moved to the Memory card/modal (www/lua/resource_usage.lua)
         html = self.render('mips', 'normal')
-        self.assertIn('Internal storage: 7.03 MiB', html)
-        self.assertIn('USB sda: 8.00 GiB</span>', html)
-        self.assertIn('USB sdb1: 1.00 MiB (Read-only)', html)
-        self.assertNotIn('USB: no mounted drive', html)
+        self.assertNotIn('Internal storage', html)
         self.assertEqual(html.count('>USB required</span>'), 3)
         for title in ('aMule', 'Aria2 GUI', 'Transmission GUI'):
             card = html.split('<legend>' + title + '</legend>', 1)[1].split('</fieldset>', 1)[0]
@@ -91,18 +89,73 @@ dofile(arg[1])
         self.assertEqual(html.count('>USB required</span>'), 3)
         self.assertIn('<legend>aMule</legend>', html)
 
-    def test_missing_mounts_or_failed_stats_render_unavailable(self):
-        for mode in ('missing', 'failed'):
-            with self.subTest(mode=mode):
-                html = self.render('mips', mode)
-                self.assertIn('Internal storage: Unavailable', html)
-                if mode == 'missing':
-                    self.assertIn('USB: no mounted drive', html)
-                else:
-                    self.assertIn('USB sda: Unavailable', html)
+
+RESOURCE_USAGE = MODAL.parents[2] / 'lua/resource_usage.lua'
+
+
+@unittest.skipUnless(shutil.which('lua'), 'Lua interpreter required')
+class ResourceUsageStorage(unittest.TestCase):
+    """Available space shown by the Memory card/modal: active filesystem plus every mounted USB drive."""
+
+    def run_storage(self, mode, checks):
+        harness = r'''
+MODE = arg[2]
+package.preload['tch.posix'] = function()
+    if MODE == 'missing' then error('module unavailable') end
+    return {statvfs = function(path)
+        if MODE == 'failed' then error('device removed') end
+        -- A much larger inactive bank must never be used as app capacity.
+        assert(path ~= '/overlay', 'must measure active application filesystem')
+        local blocks = ({['/usr'] = 1800, ['/tmp/run/mountd/sda'] = 2097152,
+            ['/tmp/run/mountd/sdb1'] = 256})[path]
+        assert(blocks, path)
+        return {f_bavail = MODE == 'zero' and 0 or blocks, f_blocks = blocks * 2,
+            f_bfree = 9999999, f_bsize = 4096, f_frsize = 4096}
+    end}
+end
+io.open = function(path)
+    if path ~= '/proc/mounts' or MODE == 'missing' then return nil end
+    local mounts = '/dev/root / squashfs ro 0 0\n/dev/sda /tmp/run/mountd/sda vfat rw,noatime 0 0\n' ..
+        '/dev/sdb1 /tmp/run/mountd/sdb1 ext4 ro 0 0\n/dev/sdc /mnt/other ext4 rw 0 0\n'
+    return {lines = function() return mounts:gmatch('[^\n]+') end, close = function() end}
+end
+local usage = dofile(arg[1])
+local internal, usb = usage.storage()
+'''
+        result = subprocess.run(['lua', '-', str(RESOURCE_USAGE), mode], input=harness + checks,
+                                text=True, capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_active_filesystem_and_every_mounted_usb_drive(self):
+        self.run_storage('normal', r'''
+assert(internal.available == 1800 * 4096 and internal.total == 3600 * 4096)
+assert(usage.format_storage(internal.available) == '7.0 MiB')
+assert(usage.format_capacity(internal) == '7.0/14.1 MiB')
+-- only the USB drives mounted by mountd are listed
+assert(#usb == 2, #usb)
+assert(usb[1].device == 'sda' and usage.format_storage(usb[1].available) == '8.00 GiB')
+assert(usage.format_capacity(usb[1]) == '8.00/16.00 GiB')
+assert(usb[2].device == 'sdb1' and usage.format_storage(usb[2].available) == '1.0 MiB')
+''')
 
     def test_full_filesystem_shows_zero_instead_of_unknown(self):
-        self.assertIn('Internal storage: 0.00 MiB', self.render('mips', 'zero'))
+        self.run_storage('zero', r'''
+assert(internal.available == 0 and usage.format_storage(internal.available) == '0.0 MiB')
+assert(usb[1].available == 0)
+''')
+
+    def test_failed_stats_render_unavailable(self):
+        self.run_storage('failed', r'''
+assert(internal.available == nil and usage.format_storage(internal.available) == '-')
+assert(#usb == 2 and usb[1].device == 'sda' and usb[1].available == nil)
+assert(usage.format_capacity(usb[1]) == '-')
+''')
+
+    def test_missing_posix_or_mounts_return_nothing(self):
+        self.run_storage('missing', r'''
+assert(next(internal) == nil and #usb == 0)
+assert(usage.format_storage(internal.available) == '-')
+''')
 
 
 if __name__ == '__main__':

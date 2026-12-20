@@ -91,8 +91,9 @@ local function buildRows()
             end
             rows[id].down = trim(entry.down)
             rows[id].up = trim(entry.up)
-            -- getMatchedContent gives the section as a path: uci.bwlimit.device.@<name>.
-            rows[id].section = match(plain(entry.__path or entry.path), "@([^%.]+)%.$")
+            -- getMatchedContent gives the uci section name as paramindex
+            local section = plain(entry.paramindex)
+            rows[id].section = section ~= "" and section or nil
             rows[id].saved = true
         end
     end

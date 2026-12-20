@@ -16,6 +16,7 @@ class WirelessCard(unittest.TestCase):
         source = r'''
 local prefix = 'rpc.wireless.ssid.@first.'
 local values = {radio='radio0', ssid='Network', oper_state='1', ap_display_name='', stb='1'}
+local flags = {backhaul='0', fronthaul='1'}
 local requests = 0
 package.loaded.datamodel = {
   getPN = function() return {{path=prefix}} end,
@@ -23,7 +24,7 @@ package.loaded.datamodel = {
     requests = requests + 1
     local result = {}
     for _,path in ipairs({...}) do
-      local value = path:find('frequency_bands', 1, true) and '2.4GHz' or values[path:sub(#prefix + 1)]
+      local value = path:find('frequency_bands', 1, true) and '2.4GHz' or path:find('wifi-iface', 1, true) and flags[path:match('%.([^.]+)$')] or values[path:sub(#prefix + 1)]
       if value == nil then return nil end
       result[#result+1] = {value=value}
     end
@@ -38,6 +39,10 @@ requests = 0
 assert(helper.getSSID()[1].ssid == 'Custom' and requests == 1)
 values.ap_display_name, values.stb = nil, nil
 assert(helper.getSSID()[1].ssid == 'Network')
+-- the EasyMesh backhaul-only SSID is not one of the user's networks
+values.ap_display_name, values.stb = '', '0'
+flags.backhaul, flags.fronthaul = '1', '0'
+assert(#helper.getSSID() == 0)
 '''
         result = subprocess.run([LUA, '-'], input='local HELPER=' + repr(str(helper)) + '\n' + source,
                                 text=True, capture_output=True, timeout=10)
@@ -66,7 +71,7 @@ for _,count in ipairs({0,1,4,5,8}) do
  assert(loadfile(CARD))()
  assert(#rows==count)
  for i,network in ipairs(networks) do
-  assert(rows[i].label=='<strong>'..network.ssid..'</strong>('..network.radio..')')
+  assert(rows[i].label=='<span class="wifi-ssid-line" title="'..network.ssid..' ('..network.radio..')"><strong>'..network.ssid..'</strong><span class="wifi-ssid-radio">('..network.radio..')</span></span>')
   assert(rows[i].state==network.state)
  end
  assert(wifi_text=='must not be overwritten')
