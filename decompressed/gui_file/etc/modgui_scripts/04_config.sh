@@ -39,6 +39,13 @@ LUA
   uci add_list web.mmpbxadvancedmodal.roles=engineer
   uci -q del_list web.ruleset_main.rules=mmpbxadvancedmodal
   uci add_list web.ruleset_main.rules=mmpbxadvancedmodal
+  uci set web.mmpbxinternalcallsmodal=rule
+  uci set web.mmpbxinternalcallsmodal.target=/modals/mmpbx-internalcalls-modal.lp
+  uci -q delete web.mmpbxinternalcallsmodal.roles
+  uci add_list web.mmpbxinternalcallsmodal.roles=admin
+  uci add_list web.mmpbxinternalcallsmodal.roles=engineer
+  uci -q del_list web.ruleset_main.rules=mmpbxinternalcallsmodal
+  uci add_list web.ruleset_main.rules=mmpbxinternalcallsmodal
   uci commit web
   if [ "$(uci get -q wireless.global.wifi_analyzer_disable)" ]; then
     if [ "$(uci get -q wireless.global.wifi_analyzer_disable)" != "0" ]; then
@@ -785,6 +792,7 @@ logecho "Add app-extension var in modgui uci config"
 create_gui_type #Gui Type
 logecho "Add new web options"
 add_new_web_rule #This check new option so that we don't replace the one present
+/bin/sh /usr/share/modgui/easymesh/quantenna-agent.sh --install || logecho "Unable to configure Quantenna readiness for the native EasyMesh agent"
 /usr/share/modgui/easymesh/provision.sh || logecho "Unable to initialize the EasyMesh Ethernet booster"
 logecho "New DHCPRelay Option"
 check_relay_dhcp           #Sync option
