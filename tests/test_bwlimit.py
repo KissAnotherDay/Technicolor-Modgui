@@ -436,6 +436,7 @@ local applied = 0
 local env = setmetatable({}, {__index = _G})
 env.gettext = {textdomain = function() end}
 env.T = function(v) return v end
+env.N = function(one, many, n) return n == 1 and one or many end
 env.ngx = {
   print = function(...) for i = 1, select('#', ...) do out[#out + 1] = tostring((select(i, ...))) end end,
   var = {request_method = opts.method},
