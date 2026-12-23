@@ -16,6 +16,6 @@ mapper("uci_1to1").registerSimpleMap(bwlimit_config)
 local bwlimit_device = {
   config = config_bwlimit,
   type = "device",
-  options = { "mac", "name", "down", "up", "enabled" },
+  options = { "mac", "ip", "name", "down", "up", "enabled" },
 }
 mapper("uci_1to1").registerNamedMultiMap(bwlimit_device)

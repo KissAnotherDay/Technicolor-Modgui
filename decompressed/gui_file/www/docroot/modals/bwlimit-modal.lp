@@ -47,6 +47,19 @@ local function idToMac(id)
     return (gsub(id, "(%x%x)", "%1:"):sub(1, 17))
 end
 
+-- Takes something like "192.168.1.X" and gives it back cleaned up, or nil if it isn't a usable IPv4
+local function ipAddress(text)
+    local a, b, c, d = match(trim(text), "^(%d%d?%d?)%.(%d%d?%d?)%.(%d%d?%d?)%.(%d%d?%d?)$")
+    a, b, c, d = tonumber(a), tonumber(b), tonumber(c), tonumber(d)
+    if not a or a < 1 or a > 223 or b > 255 or c > 255 or d > 255 then return nil end
+    return format("%d.%d.%d.%d", a, b, c, d)
+end
+
+-- Hand-added addresses have no MAC, so we build their id (and uci section name) from the IP
+local function ipId(ip)
+    return "ip_" .. gsub(ip, "%.", "_")
+end
+
 -- Limit in Mbit/s: empty or 0 means "no limit". Returns the cleaned text, or nil + error.
 local function parseLimit(text)
     text = trim(text)
@@ -95,12 +108,25 @@ local function buildRows()
             local section = plain(entry.paramindex)
             rows[id].section = section ~= "" and section or nil
             rows[id].saved = true
+        elseif trim(entry.mac) == "" and ipAddress(entry.ip) then
+            local ip = ipAddress(entry.ip)
+            id = ipId(ip)
+            if not rows[id] then
+                order[#order + 1] = id
+            end
+            local section = plain(entry.paramindex)
+            rows[id] = {
+                id = id, mac = "", ip = ip, name = trim(entry.name), manual = true, online = false,
+                down = trim(entry.down), up = trim(entry.up), saved = true,
+                section = section ~= "" and section or nil,
+            }
         end
     end
 
     sort(order, function(a, b)
         local x, y = rows[a], rows[b]
-        if x.online ~= y.online then return x.online end
+        local ox, oy = x.online or x.manual or false, y.online or y.manual or false
+        if ox ~= oy then return ox end
         local nx, ny = lower(x.name ~= "" and x.name or x.mac), lower(y.name ~= "" and y.name or y.mac)
         if nx ~= ny then return nx < ny end
         return a < b
@@ -115,18 +141,48 @@ local function saveDevices(args, rows)
 
     for key in pairs(args) do
         local id = match(key, "^down_(%x%x%x%x%x%x%x%x%x%x%x%x)$")
+        local manualIp
         if id then
             id = lower(id)
+        else
+            local a, b, c, d = match(key, "^down_ip_(%d+)_(%d+)_(%d+)_(%d+)$")
+            manualIp = a and ipAddress(a .. "." .. b .. "." .. c .. "." .. d)
+            if manualIp then id = ipId(manualIp) end
+        end
+        if id then
             local row = rows[id]
-            local mac = row and row.mac or idToMac(id)
+            local mac = manualIp or row and row.mac or idToMac(id)
             local label = row and row.name ~= "" and row.name or mac
             local down = parseLimit(args["down_" .. id] or args["down_" .. id:upper()])
             local up = parseLimit(args["up_" .. id] or args["up_" .. id:upper()])
             if not down or not up then
                 errors[#errors + 1] = format("%s: %s", esc(label), T"enter a number of Mbit/s between 0.01 and 10000, or leave it empty for no limit")
             else
-                plan[#plan + 1] = { id = id, mac = mac, name = row and row.name or "", down = down, up = up, row = row }
+                plan[#plan + 1] = { id = id, mac = mac, field = manualIp and "ip" or "mac",
+                                    name = row and row.name or "", down = down, up = up, row = row }
             end
+        end
+    end
+
+    -- Did the user fill in the "add by hand" fields? Check them before saving anything
+    local newIp, newName = trim(args.new_ip), trim((gsub(plain(args.new_name), "%c", ""))):sub(1, 32)
+    local newDown, newUp = trim(args.new_down), trim(args.new_up)
+    if newIp ~= "" or newName ~= "" or newDown ~= "" or newUp ~= "" then
+        local ip, down, up = ipAddress(newIp), parseLimit(newDown), parseLimit(newUp)
+        local err
+        if not ip then
+            err = T"enter a valid IPv4 address, for example 192.168.1.50"
+        elseif rows[ipId(ip)] then
+            err = T"this address is already in the list: change it in the table"
+        elseif not down or not up then
+            err = T"enter a number of Mbit/s between 0.01 and 10000, or leave it empty for no limit"
+        elseif down == "" and up == "" then
+            err = T"enter at least one limit"
+        else
+            plan[#plan + 1] = { id = ipId(ip), mac = ip, field = "ip", name = newName, down = down, up = up }
+        end
+        if err then
+            errors[#errors + 1] = format("%s: %s", esc(newIp ~= "" and newIp or T"IP address"), err)
         end
     end
     if #errors > 0 then return false, errors end
@@ -142,7 +198,7 @@ local function saveDevices(args, rows)
     end
     for _, item in ipairs(plan) do
         local row = item.row
-        local section = row and row.section or ("m_" .. item.id)
+        local section = row and row.section or (item.field == "ip" and item.id or "m_" .. item.id)
         local path = DEVICE_PATH .. "@" .. section .. "."
         local exists = row and row.saved
         if item.down == "" and item.up == "" then
@@ -158,7 +214,7 @@ local function saveDevices(args, rows)
                 end
                 if ok then
                     changed = true
-                    check(item.mac, proxy.set(path .. "mac", item.mac))
+                    check(item.mac, proxy.set(path .. item.field, item.mac))
                     check(item.mac, proxy.set(path .. "enabled", "1"))
                 end
             end
@@ -302,15 +358,30 @@ end
 for _, id in ipairs(order) do
     local row = rows[id]
     local name = row.name ~= "" and row.name or T"Unknown"
-    if not row.online then name = name .. " (" .. T"offline" .. ")" end
+    if row.manual then name = name .. " (" .. T"manual" .. ")"
+    elseif not row.online then name = name .. " (" .. T"offline" .. ")" end
     ngx.print('<tr><td>', esc(name), '</td><td>', esc(row.ip), '</td><td>', esc(row.mac), '</td>',
               '<td><input type="text" class="span1" maxlength="8" name="down_', id, '" value="', esc(row.down), '"></td>',
               '<td><input type="text" class="span1" maxlength="8" name="up_', id, '" value="', esc(row.up), '"></td></tr>\n')
 end
-ngx.print('        </tbody>\n      </table>\n  </form>\n</div>\n')
+ngx.print('        </tbody>\n      </table>\n')
+
+-- If something was wrong, don't make the user type it all again
+local typed = {}
+if #deviceErrors > 0 then typed = ngx.req.get_post_args() end
+local function field(name, label, class, size)
+    ngx.print('<input type="text" class="', class, '" maxlength="', size, '" name="', name,
+              '" placeholder="', esc(label), '" value="', esc(typed[name]), '"> ')
+end
+ngx.print('      <div id="bwlimit-add"><p><strong>', esc(T"Add an IP address by hand"), '</strong></p>')
+field("new_ip", T"IP address", "span2", "15")
+field("new_name", T"Name (optional)", "span2", "32")
+field("new_down", T"Download", "span1", "8")
+field("new_up", T"Upload", "span1", "8")
+ngx.print('<p>', esc(T"IPv4 only. To remove it later, clear both its limits and save."), '</p></div>\n  </form>\n</div>\n')
 ngx.print([===[
 <script>
-$("#bwlimit-table input").on("input", function () {
+$("#bwlimit-table input, #bwlimit-add input").on("input", function () {
     $("#modal-no-change").hide();
     $("#modal-changes").removeClass("hide").show();
 });
@@ -336,5 +407,55 @@ $("#bwlimit-table input").on("input", function () {
 }());
 </script>
 ]===])
+-- Just saved: prepare what the home card should show and hand it over.
+-- That way the card changes at once, without waiting for the (busy) router
+if saved and plain(data["enabled"]) == "1" then
+    local limited = {}
+    for _, id in ipairs(order) do
+        local row = rows[id]
+        if row.saved and (row.down ~= "" or row.up ~= "") then
+            local name = row.name ~= "" and row.name or (row.manual and row.ip or row.mac)
+            limited[#limited + 1] = { name = name, down = row.down, up = row.up }
+        end
+    end
+    sort(limited, function(x, y) return lower(x.name) < lower(y.name) end)
+
+    ngx.print('<div id="bwlimit-preview" style="display:none"><div class="bwlimit-light">',
+              ui_helper.createSimpleLight("2", T"Applying changes..."), '</div>')
+    if #limited > 0 then
+        ngx.print('<p class="subinfos">', format(N("<strong>%d</strong> " .. T"device with a limit",
+                  "<strong>%d</strong> " .. T"devices with a limit", #limited), #limited), '</p>')
+        -- same three lines the card shows
+        for index = 1, #limited < 3 and #limited or 3 do
+            local device = limited[index]
+            ngx.print('<p class="subinfos">', esc(device.name), ': <strong>&darr; ',
+                      device.down ~= "" and esc(device.down) or "&ndash;", ' &uarr; ',
+                      device.up ~= "" and esc(device.up) or "&ndash;", '</strong> Mbit/s</p>')
+        end
+        if #limited > 3 then
+            ngx.print('<p class="subinfos">', format(T"and %d more", #limited - 3), '</p>')
+        end
+    end
+    ngx.print('</div>')
+    ngx.print([===[
+<script>
+(function () {
+    window.sessionStorage.setItem("bwlimitCard", $("#bwlimit-preview").html());
+    function tellCard(windowOpen) {
+        // while the window is open the card stays on "applying", the countdown starts on close
+        window.bwlimitWindowOpen = windowOpen;
+        window.sessionStorage.setItem("bwlimitSavedAt", Date.now());
+        $(document).trigger("bwlimit:saved");
+    }
+    tellCard(true);
+    $(document).off("hidden.bwlimit").on("hidden.bwlimit", function (e) {
+        if (!$(e.target).hasClass("modal")) return;
+        $(document).off("hidden.bwlimit");
+        tellCard(false);
+    });
+}());
+</script>
+]===])
+end
 ngx.print(ui_helper.createFooter())
 ngx.print('\n')

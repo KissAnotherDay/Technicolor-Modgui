@@ -4942,3 +4942,9 @@ msgstr "Nessun extender collegato"
 
 msgid "Agent connection"
 msgstr "Connessione agente"
+
+msgid "Add an IP address by hand"
+msgstr "Aggiungi un indirizzo IP manualmente"
+
+msgid "IPv4 only. To remove it later, clear both its limits and save."
+msgstr "Solo IPv4. Per rimuoverlo in seguito, azzera i relativi limiti e salva."

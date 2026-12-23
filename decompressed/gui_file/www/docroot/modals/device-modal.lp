@@ -129,8 +129,14 @@ local devices_columns = {
   },
 }
 
+-- Names sent by devices often contain spaces or underscores: accept them too,
+-- otherwise Priority and Device Type can't be saved for those devices
+local function validateSimpleName(value)
+   return #value <= 63 and value:match("^%w[%w _%-]*$")
+end
+
 local device_valid = {
-    FriendlyName = gOrV(vSIDN, validateUnknownHostname),
+    FriendlyName = gOrV(vSIDN, validateUnknownHostname, validateSimpleName),
 	DeviceType = gVIES(devicetypes),
 	Priority = gVIES(priorityvalues),
 }
@@ -158,7 +164,11 @@ local devices_filter = function(data)
   elseif match(data["L2Interface"], "^wl1") then
     data["InterfaceType"] = "wireless - 5GHz"
   elseif match(data["L2Interface"], "eth*") then
-    data["InterfaceType"] = format("Ethernet - %s",data["Port"])
+    if data["Port"] and data["Port"] ~= "" then
+      data["InterfaceType"] = format("Ethernet - %s",data["Port"])
+    else
+      data["InterfaceType"] = "Ethernet"
+    end
   elseif match(data["L2Interface"], "moca*") then
     data["InterfaceType"] = "MoCA"
   end
@@ -174,21 +184,16 @@ for k, v in pairs (devices_data) do
    devices_data[k][1] = format("%s",v[1])
    devices_data[k][5] = format("%s",v[5])
 
-    if v[1] == "1" then
-      if v[9] ~= "" and v[8] ~= "" then
-        v[9] = post_helper.secondsToTime(tonumber(v[9])- (os.time()- tonumber(v[8]))%tonumber(v[9])) or T"Infinite"
-      else
-        v[9]="-"
-      end
+    local connected, lease = tonumber(v[8]), tonumber(v[9])
+    v[8], v[9] = "-", "-"
 
-      if v[8] ~= "" then
-        v[8] = post_helper.secondsToTime(os.time()- tonumber(v[8]))
-      else
-        v[8] = "-"
+    if v[1] == "1" and connected then
+      local elapsed = os.time() - connected
+      -- secondsToTime returns nil on negative values (router clock not synced yet)
+      v[8] = post_helper.secondsToTime(elapsed) or "-"
+      if lease then
+        v[9] = post_helper.secondsToTime(lease - elapsed % lease) or T"Infinite"
       end
-    else
-      v[8] = "-"
-      v[9] = "-"
     end
 end
 
@@ -215,11 +220,57 @@ end
 </div>\
 <script>\
 $(document).ready(function () {\
-  $(\'td[data-type="mac"]\').each( function () {\
-    var mac = $(this).text();\
-    $(this).append("<br><div data-type=\'vendor\'></div>");\
-    modgui.getVendorFromMac(mac,$(this).children(\'div[data-type="vendor"]\'));\
+  // The router has a single web worker and each vendor lookup blocks it:\
+  // ask one MAC at a time, and remember the answers\
+  var cache = window.deviceVendorCache = window.deviceVendorCache || {};\
+  var queue = [];\
+\
+  function show(item, vendor) {\
+    item.div.removeClass("fa fa-sync fa-spin").text(vendor);\
+    if (vendor !== "Unknown" && vendor !== "Error") {\
+      item.name.append($("<div></div>").text("(" + vendor + ")"));\
+    }\
+  }\
+\
+  function next() {\
+    var item = queue.shift();\
+    // skip rows that are no longer on screen (table reloaded)\
+    while (item && !document.body.contains(item.div[0])) item = queue.shift();\
+    if (!item) return;\
+    if (cache[item.mac]) {\
+      show(item, cache[item.mac]);\
+      return next();\
+    }\
+    item.div.addClass("fa fa-sync fa-spin");\
+    $.ajax({\
+      url: "/modals/modgui-modal.lp?auto_update=true",\
+      method: "POST",\
+      timeout: 5000,\
+      data: { action: "getVendor", mac: item.mac, CSRFtoken: $("meta[name=CSRFtoken]").attr("content") },\
+      success: function (data) {\
+        var vendor = $.trim(data);\
+        if (!vendor || vendor.length > 100 || vendor.charAt(0) === "<") vendor = "Unknown";\
+        cache[item.mac] = vendor;\
+        show(item, vendor);\
+      },\
+      error: function () { show(item, "Error"); },\
+      complete: function () { setTimeout(next, 600); }\
+    });\
+  }\
+\
+  $("td[data-type=mac]").each(function () {\
+    var mac = $.trim($(this).text());\
+    if (!/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(mac)) return;\
+    var name = $(this).closest("tr").children("td").eq(1);\
+    if ($.trim(name.text()).indexOf("Unknown-") !== 0) name = $();\
+    var div = $("<div data-type=vendor></div>");\
+    $(this).append("<br>", div);\
+    var item = { mac: mac, div: div, name: name };\
+    // random/private MAC (typical of phones): there is no vendor to look up\
+    if (/^.[26ae]/i.test(mac)) show(item, "Private MAC");\
+    else queue.push(item);\
   });\
+  next();\
 });\
 </script>\
 ');  ngx.print( ui_helper.createFooter() ); ngx.print('\

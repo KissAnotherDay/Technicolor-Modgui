@@ -60,11 +60,11 @@ if ngx.ctx.session:hasAccess(MODAL) then
   local names
   for _, entry in ipairs(content_helper.getMatchedContent("uci.bwlimit.device.@.") or {}) do
     local down, up = limit(entry.down), limit(entry.up)
-    if plain(entry.enabled) ~= "0" and plain(entry.mac) ~= "" and (down or up) then
+    if plain(entry.enabled) ~= "0" and (plain(entry.mac) ~= "" or plain(entry.ip) ~= "") and (down or up) then
       names = names or hostNames()
       local mac = plain(entry.mac)
       local name = names[mac:lower()] or plain(entry.name)
-      devices[#devices + 1] = { name = name ~= "" and name or mac, down = down, up = up }
+      devices[#devices + 1] = { name = name ~= "" and name or (mac ~= "" and mac or plain(entry.ip)), down = down, up = up }
     end
   end
   table.sort(devices, function(a, b) return a.name:lower() < b.name:lower() end)
@@ -94,7 +94,7 @@ ngx.print('<div class="content card_bg" data-bg-text="&#xf3fd;" data-pending="',
   '"><div class="divtable">')
 
 if modal_path then
-  ngx.print(ui_helper.createSimpleLight(light, text))
+  ngx.print('<div class="bwlimit-light">', ui_helper.createSimpleLight(light, text), '</div>')
 
   if plain(content.enabled) == "1" and status.state == "error" and status.message then
     ngx.print('<p class="subinfos">', escape(status.message), '</p>')
@@ -113,16 +113,29 @@ if modal_path then
   end
 end
 
-ngx.print('</div></div></div></div>')
+ngx.print('</div></div>')
+ngx.print('</div></div>')
 
 if modal_path then
 ngx.print([===[
 <script>
+// Right after a save, show what the window prepared: no need to ask the router
+function bwlimitPaintSaved() {
+    var saved = Number(window.sessionStorage.getItem("bwlimitSavedAt") || 0);
+    var html = window.sessionStorage.getItem("bwlimitCard");
+    if (!html || (!window.bwlimitWindowOpen && Date.now() - saved >= 3000)) return false;
+    $("#bwlimit-card .content").attr("data-pending", "1").find(".divtable").html(html);
+    return true;
+}
+// runs straight away, so a redrawn card never shows the old state
+bwlimitPaintSaved();
+$(document).off("bwlimit:saved.card").on("bwlimit:saved.card", bwlimitPaintSaved);
 $(function () {
     var element = document.getElementById("bwlimit-card");
     if (!element) return;
     var last = Date.now();
     function refresh() {
+        if (bwlimitPaintSaved()) return;
         // every 3 seconds while the limits are being applied, otherwise about every 9
         var pending = $(element).find(".content").attr("data-pending") === "1";
         if (!pending && Date.now() - last < 4500) return;
@@ -131,7 +144,7 @@ $(function () {
         return send({url: "/ajax/get_card.lua?modal=/modals/bwlimit-modal.lp",
             type: "GET", dataType: "html", timeout: 8000, cache: false
         }).done(function (html) {
-            if (document.getElementById("bwlimit-card") !== element) return;
+            if (document.getElementById("bwlimit-card") !== element || bwlimitPaintSaved()) return;
             // Keep the registered card element; discard scripts in the rendered response.
             var content = $("<div>").append($.parseHTML(html, document, false))
                 .find("#bwlimit-card > .smallcard > .content");

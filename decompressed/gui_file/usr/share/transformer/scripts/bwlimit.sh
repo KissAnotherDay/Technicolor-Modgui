@@ -13,6 +13,8 @@
 # cannot be limited.
 # Devices are matched on their MAC address (inside the Ethernet header), so it
 # works with changing IP addresses and with IPv6 too.
+# Entries you add by hand have an "ip" instead of a "mac", so we match the IPv4
+# address. Handy for hosts behind a second router (as long as it doesn't NAT them).
 #
 # Our objects are easy to tell apart and are the only ones ever removed:
 #   egress root qdisc handle 7000:, ingress filters with priority 7000.
@@ -58,15 +60,26 @@ valid_mac() {
   return 1
 }
 
+# Is it a proper IPv4? Four numbers from 0 to 255, no leading zeros
+valid_ip() {
+  case "$1" in
+    ''|*[!0-9.]*) return 1 ;;
+  esac
+  echo "$1" | awk -F. 'NF != 4 { exit 1 } { for (i = 1; i <= 4; i++) if ($i !~ /^(0|[1-9][0-9]?[0-9]?)$/ || $i + 0 > 255) exit 1 }'
+}
+
 # Ethernet header matches (offsets are relative to the network header)
 #   destination MAC: bytes 0-1 at -14, bytes 2-5 at -12
 #   source MAC:      bytes 0-3 at -8,  bytes 4-5 at -4
 match_dst() {
+  # added by hand: make sure it's an IPv4 packet, then look at where it's going
+  valid_ip "$1" && { echo "match u16 0x0800 0xffff at -2 match ip dst $1/32"; return; }
   set -- $(echo "$1" | tr 'A-F' 'a-f' | tr ':' ' ')
   echo "match u16 0x$1$2 0xffff at -14 match u32 0x$3$4$5$6 0xffffffff at -12"
 }
 
 match_src() {
+  valid_ip "$1" && { echo "match u16 0x0800 0xffff at -2 match ip src $1/32"; return; }
   set -- $(echo "$1" | tr 'A-F' 'a-f' | tr ':' ' ')
   echo "match u32 0x$1$2$3$4 0xffffffff at -8 match u16 0x$5$6 0xffff at -4"
 }
@@ -75,14 +88,19 @@ hex() {
   printf '%x' "$1"
 }
 
-# Load the enabled device rules as lines "mac down_kbit up_kbit"
+# Load the enabled device rules as lines "mac_or_ip down_kbit up_kbit"
 load_rules() {
   local name mac down up enabled
   for name in $(uci -q show bwlimit | sed -n 's/^bwlimit\.\([^.=]*\)=device$/\1/p'); do
     enabled="$(uci -q get bwlimit.$name.enabled)"
     [ "$enabled" = "0" ] && continue
     mac="$(uci -q get bwlimit.$name.mac)"
-    valid_mac "$mac" || continue
+    if [ -z "$mac" ]; then
+      mac="$(uci -q get bwlimit.$name.ip)"
+      valid_ip "$mac" || continue
+    else
+      valid_mac "$mac" || continue
+    fi
     down="$(to_kbit "$(uci -q get bwlimit.$name.down)")"
     up="$(to_kbit "$(uci -q get bwlimit.$name.up)")"
     [ "$down" -gt 0 ] || [ "$up" -gt 0 ] || continue
