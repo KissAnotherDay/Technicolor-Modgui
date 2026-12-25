@@ -348,6 +348,20 @@ ngx.print('<div class="bwlimit-notes" style="margin: 5px 0 20px 0; padding: 0 20
           '<p style="margin: 0;">', esc(T"Speeds are in Mbit/s (for example 20 or 0.5). Leave a field empty for no limit. Download is internet to the device, upload is device to internet."), '</p>',
           '</div>\n')
 
+-- If something was wrong, don't make the user type it all again
+local typed = {}
+if #deviceErrors > 0 then typed = ngx.req.get_post_args() end
+local function field(name, label, class, size)
+    ngx.print('<input type="text" class="', class, '" maxlength="', size, '" name="', name,
+              '" placeholder="', esc(label), '" value="', esc(typed[name]), '"> ')
+end
+ngx.print('      <div id="bwlimit-add" style="margin: 0 0 20px 0;"><p><strong>', esc(T"Add an IP address by hand"), '</strong></p>')
+field("new_ip", T"IP address", "span2", "15")
+field("new_name", T"Name (optional)", "span2", "32")
+field("new_down", T"Download", "span1", "8")
+field("new_up", T"Upload", "span1", "8")
+ngx.print('<p>', esc(T"IPv4 only. To remove it later, clear both its limits and save."), '</p></div>\n')
+
 ngx.print('      <table class="table table-striped" id="bwlimit-table">\n        <thead><tr>')
 ngx.print('<th>', esc(T"Device"), '</th><th>', esc(T"IP address"), '</th><th>', esc(T"MAC address"),
           '</th><th>', esc(T"Download (Mbit/s)"), '</th><th>', esc(T"Upload (Mbit/s)"), '</th>')
@@ -364,21 +378,7 @@ for _, id in ipairs(order) do
               '<td><input type="text" class="span1" maxlength="8" name="down_', id, '" value="', esc(row.down), '"></td>',
               '<td><input type="text" class="span1" maxlength="8" name="up_', id, '" value="', esc(row.up), '"></td></tr>\n')
 end
-ngx.print('        </tbody>\n      </table>\n')
-
--- If something was wrong, don't make the user type it all again
-local typed = {}
-if #deviceErrors > 0 then typed = ngx.req.get_post_args() end
-local function field(name, label, class, size)
-    ngx.print('<input type="text" class="', class, '" maxlength="', size, '" name="', name,
-              '" placeholder="', esc(label), '" value="', esc(typed[name]), '"> ')
-end
-ngx.print('      <div id="bwlimit-add"><p><strong>', esc(T"Add an IP address by hand"), '</strong></p>')
-field("new_ip", T"IP address", "span2", "15")
-field("new_name", T"Name (optional)", "span2", "32")
-field("new_down", T"Download", "span1", "8")
-field("new_up", T"Upload", "span1", "8")
-ngx.print('<p>', esc(T"IPv4 only. To remove it later, clear both its limits and save."), '</p></div>\n  </form>\n</div>\n')
+ngx.print('        </tbody>\n      </table>\n  </form>\n</div>\n')
 ngx.print([===[
 <script>
 $("#bwlimit-table input, #bwlimit-add input").on("input", function () {
