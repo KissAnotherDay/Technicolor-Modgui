@@ -371,7 +371,7 @@ autodetect_isp() { #Detect ISP based on cwmp or wan settings (Italian only)
         acs_host=${acs_host##*@}
         acs_host=${acs_host%%:*}
         acs_host=$(printf '%s' "${acs_host%.}" | tr '[:upper:]' '[:lower:]')
-        case "$acs_host" in interbusiness.it|*.interbusiness.it) tim_acs=1 ;; esac
+        case "$acs_host" in interbusiness.it|*.interbusiness.it|fwa.cdp.tim.it) tim_acs=1 ;; esac
         ;;
     esac
     if echo "$ppp_user" | grep -q "alice" ||
@@ -387,6 +387,10 @@ autodetect_isp() { #Detect ISP based on cwmp or wan settings (Italian only)
       uci set modgui.var.isp="TIM"
     elif echo "$cwmp_url" | grep -q "59.0.121.191"; then #on fastweb firmware only
       uci set modgui.var.isp="Fastweb"
+    elif [ "$(uci -q get network.config.wan_mode)" = "bridge" ] &&
+      uci -q get modgui.var.isp | grep -qxE "TIM|Tiscali|Fastweb"; then
+      #in bridge mode the gateway does not log in: no match is not a new ISP
+      logecho "Bridge mode, keeping the previously detected ISP"
     else
       uci set modgui.var.isp="Other"
     fi
