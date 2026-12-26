@@ -1,4 +1,5 @@
 local popen = require("modgui").popen
+local lfs = require("lfs")
 local string = string
 local register = register
 local uci_helper = mapper("ucihelper")

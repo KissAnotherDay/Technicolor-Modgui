@@ -2933,8 +2933,8 @@ msgstr "Dot"
 msgid "<p>%s GUI Version "
 msgstr "<p>GUI %s "
 
-msgid "<p>Coded & Expanded by <font style=\"color:#0088cc;\">Ansuel</font> and <a href=\"https://github.com/Ansuel/tch-nginx-gui/graphs/contributors\">these GitHub users.</a><br/>Unlock Utility by <font style=\"color:#0088cc;\">ADeltaX</font>"
-msgstr "<p>Codice di <font style=\"color:#0088cc;\">Ansuel</font> e <a href=\"https://github.com/Ansuel/tch-nginx-gui/graphs/contributors\">questi utenti GitHub.</a><br/>Utiliy di sblocco di <font style=\"color:#0088cc;\">ADeltaX</font>"
+msgid "<p>Fork by <font style="color:#0088cc;">Esposito</font>, Coded & Expanded by <font style=\"color:#0088cc;\">Ansuel</font> and <a href=\"https://github.com/Ansuel/tch-nginx-gui/graphs/contributors\">these GitHub users.</a><br/>Unlock Utility by <font style=\"color:#0088cc;\">ADeltaX</font>"
+msgstr "<p>Fork di <font style="color:#0088cc;">Esposito</font>, Codice di <font style=\"color:#0088cc;\">Ansuel</font> e <a href=\"https://github.com/Ansuel/tch-nginx-gui/graphs/contributors\">questi utenti GitHub.</a><br/>Utiliy di sblocco di <font style=\"color:#0088cc;\">ADeltaX</font>"
 
 msgid " && Translated by <font style=\"color:#0088cc;\">%s</font>"
 msgstr " - Traduzione GUI di <font style=\"color:#0088cc;\">%s</font>"
@@ -4948,3 +4948,6 @@ msgstr "Aggiungi un indirizzo IP manualmente"
 
 msgid "IPv4 only. To remove it later, clear both its limits and save."
 msgstr "Solo IPv4. Per rimuoverlo in seguito, azzera i relativi limiti e salva."
+
+msgid "<strong>QoS disabled</strong>"
+msgstr "<strong>QoS disattivato</strong>"

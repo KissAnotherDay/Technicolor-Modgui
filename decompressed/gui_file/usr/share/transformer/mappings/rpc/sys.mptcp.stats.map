@@ -1,3 +1,4 @@
+local lfs = require("lfs")
 local register = register
 local tostring = tostring
 --manually generated

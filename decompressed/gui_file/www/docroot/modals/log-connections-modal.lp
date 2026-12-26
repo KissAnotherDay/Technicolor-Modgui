@@ -90,8 +90,9 @@ local udp_ignore = {
     ["0.0.0.0"] = true,
 }
 logdata:gsub(pattern, function(proto, subString)
-  local srcAddr, srcPort, dstAddr, dstPort, state
-  local source, destination
+  local state
+  -- ports must be local, otherwise they leak into the nginx global environment
+  local source, destination, sport, dport
   if proto == "tcp" then
     subString:gsub(tcpPattern,function(state_, srcAddr_, dstAddr_, srcPort_, dstPort_)
       state = state_

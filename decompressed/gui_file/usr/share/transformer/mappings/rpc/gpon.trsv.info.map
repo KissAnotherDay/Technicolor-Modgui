@@ -45,7 +45,8 @@ local function getAll (idx)
     local key, val = "", ""
     for key, val in pairs (data) do
     key = key:match ("[%S]+")
-        if (key == paramName) then
+        -- return every parameter: there is no single name to filter on here
+        if key then
             res_data[key] = nilToEmptyString(val)
         end
     end
