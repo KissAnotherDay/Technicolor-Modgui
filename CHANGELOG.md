@@ -1,6 +1,9 @@
 
 # Unreleased
 
+- Add Italian and German translations for the DGA4331 Wi-Fi 6 and front LED cards, and place the Wi-Fi 6 card right after Wireless
+- Add EasyMesh band selection to setup: initialize on all bands or a single band, and switch an initialized configuration between all, 2.4 GHz only and 5 GHz only
+- Point GUI updates, release links, changelog and xDSL driver downloads to KissAnotherDay/Technicolor-Modgui
 - Show the DGA4331 Wi-Fi 6 and front LED cards even before web registration runs during GUI installation
 - Add DGA4331-only Wi-Fi 6 and front LED cards: per-band ax status, channel/width, radio traffic and error rates, ax/ac/n client counts, and live front-panel LED state
 - Fix DGA4331 EasyMesh frequency bands, WPA3 password handling, stale Wi-Fi standard minimums and the missing WiFi NSC switch; make model detection and 19.x opkg setup idempotent

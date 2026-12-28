@@ -231,5 +231,76 @@ uplink='eth5 atm_8_35';assert(not setup.set_role('booster'));assert(applied==cou
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
+    def test_single_band_seed_and_band_selection(self):
+        for runtime in filter(None, (shutil.which('lua'), shutil.which('luajit'))):
+            with self.subTest(runtime=runtime):
+                script = r"""
+package.preload.uci=function() return {} end
+local setup=assert(loadfile(MODULE))()
+local source, staged
+local function reset(split)
+ source={web={main={intf={'wl0','wl1'},cred={'main24','main5'},splitssid=split}}, wireless={
+   wl0={device='radio_2G',ssid='Existing 24',state='1',network='lan'},
+   wl1={device='radio_5G',ssid='Existing 5',state='1',network='lan'},
+   ap0={['.type']='wifi-ap',iface='wl0',state='1',security_mode='wpa2-psk',wpa_psk_key='existing-key-24'},
+   ap1={['.type']='wifi-ap',iface='wl1',state='1',security_mode='wpa2-psk',wpa_psk_key='existing-key-5'}}}
+ staged={multiap={agent={['.type']='global',enabled='0'},controller={['.type']='global',enabled='0'},
+   factory={['.name']='factory',['.type']='controller_credentials',ssid='Factory',wpa_psk_key='factory-secret',state='1'}}}
+end
+local function cursor(db)
+ return {get=function(_,p,s,k) local row=db[p] and db[p][s];return row and (k and row[k] or row['.type']) end,
+ foreach=function(_,p,t,cb) for n,s in pairs(db[p] or {}) do if s['.type']==t then
+   s['.name']=n;if cb(s)==false then break end end end end,
+ set=function(_,p,s,k,v) db[p]=db[p] or {};db[p][s]=db[p][s] or {}
+   if v==nil then db[p][s]['.type']=k else db[p][s][k]=v end;return true end,
+ commit=function() return true end}
+end
+-- Single-band initialization, split credentials.
+reset('1');assert(setup.seed(cursor(staged),cursor(source),'5g'))
+assert(staged.multiap.main5.state=='1' and staged.multiap.main5.frequency_bands=='radio_5Gl,radio_5Gu')
+assert(staged.multiap.main24==nil)
+assert(staged.multiap.agent.fronthaul_list=='wl1' and staged.multiap.agent.bss_list=='wl1')
+reset('1');assert(setup.seed(cursor(staged),cursor(source),'2g'))
+assert(staged.multiap.main24.state=='1' and staged.multiap.main24.frequency_bands=='radio_2G')
+assert(staged.multiap.agent.fronthaul_list=='wl0')
+reset('1');assert(not setup.seed(cursor(staged),cursor(source),'6g'))
+reset('1');assert(not setup.seed(cursor(staged),cursor(source),'arbitrary'))
+-- Single-band initialization with shared credentials and split metadata.
+reset('0')
+source.wireless.wl1.ssid=source.wireless.wl0.ssid
+source.wireless.ap1.wpa_psk_key=source.wireless.ap0.wpa_psk_key
+assert(setup.seed(cursor(staged),cursor(source),'5g'))
+assert(staged.multiap.main5.state=='1' and staged.multiap.agent.fronthaul_list=='wl1')
+-- Band selection on an initialized split configuration.
+reset('1');assert(setup.seed(cursor(staged),cursor(source),'both'))
+staged.multiap.agent.backhaul_list='wl1_2'
+assert(setup.current_bands(cursor(staged))=='both')
+assert(setup.set_bands('2g',cursor(staged),cursor(source)))
+assert(staged.multiap.main24.state=='1' and staged.multiap.main5.state=='0')
+assert(staged.multiap.agent.fronthaul_list=='wl0')
+assert(staged.multiap.agent.bss_list=='wl0,wl1_2')
+assert(setup.current_bands(cursor(staged))=='2g')
+assert(setup.set_bands('both',cursor(staged),cursor(source)))
+assert(staged.multiap.main24.state=='1' and staged.multiap.main5.state=='1')
+assert(staged.multiap.agent.fronthaul_list=='wl0,wl1')
+assert(not setup.set_bands('6g',cursor(staged),cursor(source)))
+-- Band selection on a shared configuration keeps one active credential.
+reset('0')
+source.wireless.wl1.ssid=source.wireless.wl0.ssid
+source.wireless.ap1.wpa_psk_key=source.wireless.ap0.wpa_psk_key
+assert(setup.seed(cursor(staged),cursor(source),'both'))
+assert(staged.multiap.main24.frequency_bands=='radio_2G,radio_5Gl,radio_5Gu')
+assert(setup.set_bands('5g',cursor(staged),cursor(source)))
+assert(staged.multiap.main24.state=='1' and staged.multiap.main24.frequency_bands=='radio_5Gl,radio_5Gu')
+assert(staged.multiap.main5.state=='0' and staged.multiap.agent.fronthaul_list=='wl1')
+assert(setup.current_bands(cursor(staged))=='5g')
+assert(setup.set_bands('both',cursor(staged),cursor(source)))
+assert(staged.multiap.main24.frequency_bands=='radio_2G,radio_5Gl,radio_5Gu')
+assert(staged.multiap.agent.fronthaul_list=='wl0,wl1')
+""".replace('MODULE', repr(str(MODULE)))
+                result = subprocess.run([runtime, '-'], input=script, text=True, capture_output=True)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
 if __name__ == '__main__':
     unittest.main()

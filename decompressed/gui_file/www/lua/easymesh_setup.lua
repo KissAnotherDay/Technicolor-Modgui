@@ -4,11 +4,25 @@ function M.can_initialize()
   local ok, values = pcall(require("datamodel").get, "rpc.system.easymesh.initializable")
   return ok and values and values[1] and values[1].value == "1" or false
 end
-function M.initialize()
+function M.initialize(bands)
   local proxy = require("datamodel")
-  local ok, err = proxy.set("rpc.system.easymesh.initialize", "1")
+  local ok, err = proxy.set("rpc.system.easymesh.initialize", bands or "1")
   if ok then ok, err = proxy.apply() end
   if ok then require("easymesh_helper").invalidate_support() end
+  return ok, err
+end
+
+function M.current_bands()
+  local ok, values = pcall(require("datamodel").get, "rpc.system.easymesh.bands")
+  local value = ok and values and values[1] and values[1].value
+  if string.untaint then value = string.untaint(value) end
+  return value or "both"
+end
+
+function M.set_bands(bands)
+  local proxy = require("datamodel")
+  local ok, err = proxy.set("rpc.system.easymesh.bands", bands)
+  if ok then ok, err = proxy.apply() end
   return ok, err
 end
 

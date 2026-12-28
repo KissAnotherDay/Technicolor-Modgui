@@ -169,7 +169,14 @@ function M.cards()
       end
     end
   end
-  sort(result)
+  -- Keep the Wi-Fi 6 card right after Wireless.
+  sort(result, function(a, b)
+    local function key(card)
+      if card == "019_wifi6.lp" then return "004_wireless~" end
+      return card
+    end
+    return key(a) < key(b)
+  end)
   return result
 end
 

@@ -4951,3 +4951,69 @@ msgstr "Solo IPv4. Per rimuoverlo in seguito, azzera i relativi limiti e salva."
 
 msgid "<strong>QoS disabled</strong>"
 msgstr "<strong>QoS disattivato</strong>"
+
+msgid "Clients"
+msgstr "Client"
+
+msgid "Driver"
+msgstr "Driver"
+
+msgid "Errors and discards"
+msgstr "Errori e scarti"
+
+msgid "Extension channel"
+msgstr "Canale di estensione"
+
+msgid "Front LEDs"
+msgstr "LED frontali"
+
+msgid "Max PHY rate"
+msgstr "Velocità PHY massima"
+
+msgid "No LED data"
+msgstr "Nessun dato LED"
+
+msgid "No radio data"
+msgstr "Nessun dato radio"
+
+msgid "PHY rate"
+msgstr "Velocità PHY"
+
+msgid "Packets TX / RX"
+msgstr "Pacchetti TX / RX"
+
+msgid "Requested channel"
+msgstr "Canale richiesto"
+
+msgid "Supported standards"
+msgstr "Standard supportati"
+
+msgid "Target power"
+msgstr "Potenza target"
+
+msgid "This page is only available on DGA4331."
+msgstr "Questa pagina è disponibile solo su DGA4331."
+
+msgid "Total clients"
+msgstr "Client totali"
+
+msgid "Traffic TX / RX"
+msgstr "Traffico TX / RX"
+
+msgid "Used channels"
+msgstr "Canali utilizzati"
+
+msgid "Wi-Fi 6"
+msgstr "Wi-Fi 6"
+
+msgid "ax off"
+msgstr "ax disattivato"
+
+msgid "other"
+msgstr "altri"
+
+msgid "EasyMesh bands"
+msgstr "Bande EasyMesh"
+
+msgid "only"
+msgstr "solamente"

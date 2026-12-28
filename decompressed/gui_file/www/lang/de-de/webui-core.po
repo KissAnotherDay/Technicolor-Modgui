@@ -4583,3 +4583,69 @@ msgstr "Aktualisierung"
 
 msgid "System Self"
 msgstr "Automatischer Neustart"
+
+msgid "Clients"
+msgstr "Clients"
+
+msgid "Driver"
+msgstr "Treiber"
+
+msgid "Errors and discards"
+msgstr "Fehler und verworfene Pakete"
+
+msgid "Extension channel"
+msgstr "Erweiterungskanal"
+
+msgid "Front LEDs"
+msgstr "Front-LEDs"
+
+msgid "Max PHY rate"
+msgstr "Maximale PHY-Rate"
+
+msgid "No LED data"
+msgstr "Keine LED-Daten"
+
+msgid "No radio data"
+msgstr "Keine Funkdaten"
+
+msgid "PHY rate"
+msgstr "PHY-Rate"
+
+msgid "Packets TX / RX"
+msgstr "Pakete TX / RX"
+
+msgid "Requested channel"
+msgstr "Angeforderter Kanal"
+
+msgid "Supported standards"
+msgstr "Unterstützte Standards"
+
+msgid "Target power"
+msgstr "Zielleistung"
+
+msgid "This page is only available on DGA4331."
+msgstr "Diese Seite ist nur auf dem DGA4331 verfügbar."
+
+msgid "Total clients"
+msgstr "Clients gesamt"
+
+msgid "Traffic TX / RX"
+msgstr "Verkehr TX / RX"
+
+msgid "Used channels"
+msgstr "Genutzte Kanäle"
+
+msgid "Wi-Fi 6"
+msgstr "Wi-Fi 6"
+
+msgid "ax off"
+msgstr "ax aus"
+
+msgid "other"
+msgstr "andere"
+
+msgid "EasyMesh bands"
+msgstr "EasyMesh-Bänder"
+
+msgid "only"
+msgstr "nur"

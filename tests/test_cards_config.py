@@ -263,3 +263,11 @@ assert(cards.get_modal_from_card('022_ledmap.lp') == '/modals/diagnostics-leds-m
 entries[#entries + 1] = {modal = 'alpha', card = '019_wifi6.lp', hide = '0'}
 assert(cards.get_modal_from_card('019_wifi6.lp') == '/alpha.lp')
 """)
+
+    def test_wifi6_card_sorts_right_after_wireless(self):
+        self.run_cards(r"""
+files['/cards'] = {'005_LAN.lp', '019_wifi6.lp', '004_wireless.lp', '003_internet.lp'}
+cards.setpath('/cards')
+assert(table.concat(cards.cards(), ',') ==
+  '003_internet.lp,004_wireless.lp,019_wifi6.lp,005_LAN.lp')
+""")
