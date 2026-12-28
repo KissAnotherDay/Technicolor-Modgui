@@ -110,7 +110,7 @@ end
 local function driverScanRows(iface)
   local command = wlCommand(iface)
   if not command then return {} end
-  local handle = require("modgui").popen(command .. " scanresults")
+  local handle = io.popen(command .. " scanresults")
   if not handle then return {} end
   local text = handle:read("*a") or ""
   handle:close()
@@ -124,7 +124,7 @@ local function getAcsData(cradio, delay, scanIface)
   -- No neighbour list yet (typical with a fixed channel): start a scan on the driver and wait for it
   if scanIface and (not bsslistData or not next(bsslistData)) then
     startDriverScan(scanIface)
-    delay = true
+    delay = false
   end
   --Timeout of 30 secs Delay is introduced to get values from bsslistData when the rescan button is clicked
   if delay then
@@ -139,7 +139,13 @@ local function getAcsData(cradio, delay, scanIface)
     end
   end
   bsslistData = content_helper.convertResultToObject("rpc.wireless.bssid.@" .. cradio .. ".bsslist.",bsslistData)
-  if scanIface and (not bsslistData or not next(bsslistData)) then
+  local usable = false
+  if bsslistData then
+    for _, row in ipairs(bsslistData) do
+      if row.channel and row.channel ~= "" then usable = true end
+    end
+  end
+  if scanIface and not usable then
     bsslistData = driverScanRows(scanIface)
   end
   local buffer = {}

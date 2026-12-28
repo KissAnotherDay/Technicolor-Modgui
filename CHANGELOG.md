@@ -1,10 +1,10 @@
 
 # Unreleased
 
-- Fix Ethernet speed modal paths and link status
+- Fix Ethernet speed modal paths and link status; reload the ethernet service on save so returning to Auto renegotiates, and drop the invalid 1000 Mbps option (gigabit is Auto)
 - Remove German translations; the GUI now ships Italian and English only
-- Fix Wi-Fi analyzer staying empty on a fixed channel by falling back to driver scan results when the transformer bsslist is empty
-- Add an Ethernet speed card for all models: per-port link and configured speed with Auto/10/100/1000 Mbps and duplex selection
+- Fix Wi-Fi analyzer staying empty on a fixed channel by falling back to driver scan results when the transformer bsslist is empty, without polling it for 33 seconds first
+- Add an Ethernet speed card for all models: per-port link and configured speed with Auto/10/100 Mbps and duplex selection
 
 - Add Italian translations for the DGA4331 Wi-Fi 6 card, and place the Wi-Fi 6 card right after Wireless
 - Point GUI updates, release links, changelog and xDSL driver downloads to KissAnotherDay/Technicolor-Modgui

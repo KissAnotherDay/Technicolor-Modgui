@@ -13,7 +13,6 @@ local speed_options = {
   {"auto", T"Auto"},
   {"10", "10 Mbps"},
   {"100", "100 Mbps"},
-  {"1000", "1000 Mbps"},
 }
 local duplex_options = {
   {"full", T"Full duplex"},
@@ -35,6 +34,11 @@ for _, port in ipairs(ports) do
 end
 
 local content, helpmsg = post_helper.handleQuery(mapParams, mapValid)
+if ngx.req.get_method() == "POST" and not next(helpmsg) then
+  -- UCI alone does not reapply media type; reload does, without link-down
+  -- on ports already in auto-negotiation.
+  require("modgui").execute("/etc/init.d/ethernet reload")
+end
 
 ngx.print(ui_helper.createHeader(T"Ethernet speed", false, false))
 ngx.print('<div class="modal-body update">')

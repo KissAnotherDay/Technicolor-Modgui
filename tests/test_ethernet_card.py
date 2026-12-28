@@ -25,7 +25,9 @@ class EthernetCard(unittest.TestCase):
         self.assertIn('"uci.ethernet.port.@" .. port.name .. ".speed"', modal)
         self.assertIn('"uci.ethernet.port.@" .. port.name .. ".duplex"', modal)
         self.assertIn('getValidateInEnumSelect', modal)
-        for value in ('"auto"', '"10"', '"100"', '"1000"', '"full"', '"half"'):
+        self.assertNotIn('"1000"', modal)
+        self.assertIn('/etc/init.d/ethernet reload', modal)
+        for value in ('"auto"', '"10"', '"100"', '"full"', '"half"'):
             self.assertIn(value, modal)
 
 

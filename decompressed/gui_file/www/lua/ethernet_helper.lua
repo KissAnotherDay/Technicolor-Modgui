@@ -24,7 +24,7 @@ function M.ports()
       ports[#ports + 1] = {
         name = name,
         enable = row.enable or "",
-        speed = row.speed ~= "" and row.speed or "auto",
+        speed = (row.speed == "10" or row.speed == "100") and row.speed or "auto",
         duplex = row.duplex ~= "" and row.duplex or "full",
         wan = row.wan == "1",
         status = sysfs(name, "carrier") == "1" and "up" or "down",
