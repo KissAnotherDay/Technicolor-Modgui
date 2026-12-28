@@ -10,16 +10,13 @@ if ngx.req.get_method() == "POST" then
   if args.action == "SAVE" then
     if args.setup_mode == "initialize" then
       if args.initialize_confirm == "1" or args.experimental == "1" then
-        success, message = setup.initialize(args.mesh_bands)
+        success, message = setup.initialize()
         if success then message = T"Native EasyMesh initialized with the current Wi-Fi credentials. Services remain disabled; select a role below." end
       else
         message = T"Confirm native EasyMesh initialization before continuing."
       end
     elseif args.setup_mode == "role" then
       success, message = setup.set_role(args.mesh_role)
-      if success and args.mesh_bands then
-        success, message = setup.set_bands(args.mesh_bands)
-      end
       if success then
         message = args.mesh_role == "off" and T"EasyMesh disabled." or T"EasyMesh role saved. Check topology to verify agent registration."
       end
@@ -33,19 +30,6 @@ ngx.print('<div class="modal-body">')
 local lp = require("web.lp")
 lp.setpath("/www/snippets/")
 lp.include("tabs-easyMesh.lp")
-local function band_options()
-  local options = {{"both", T"All bands"}}
-  local seen = {}
-  for _, option in ipairs(mesh.get_frequency_options()) do
-    local value = option[2] == "2.4GHz" and "2g" or option[2] == "5GHz" and "5g" or
-      option[2] == "6GHz" and "6g" or nil
-    if value and not seen[value] then
-      seen[value] = true
-      options[#options + 1] = {value, option[2] .. " " .. T"only"}
-    end
-  end
-  return options
-end
 ngx.print('<form class="form-horizontal" method="post" action="/modals/easy-mesh-configuration.lp?setup=1">')
 if message then ngx.print(ui.createAlertBlock(message, {alert={class=success and "alert alert-success" or "alert alert-error"}})) end
 if mesh.is_supported() then
@@ -55,11 +39,9 @@ if mesh.is_supported() then
   end
   local agent, controller = value("uci.multiap.agent.enabled"), value("uci.multiap.controller.enabled")
   local role = controller == "1" and "controller" or (agent == "1" and "booster" or "off")
-  ngx.print(ui.createAlertBlock(T"EasyMesh is already initialized on this device. The initialize button only appears before the first initialization; here you can change role and bands.", {alert={class="alert alert-info"}}))
   ngx.print('<input type="hidden" name="setup_mode" value="role">')
   ngx.print(ui.createInputSelect(T"Role", "mesh_role", {{"off", T"Disabled"},
     {"controller", T"Controller and local agent"}, {"booster", T"Ethernet booster (agent only)"}}, role))
-  ngx.print(ui.createInputSelect(T"EasyMesh bands", "mesh_bands", band_options(), setup.current_bands()))
   local connected = agent == "1" and value("rpc.multiap.X_000E50_MultiapAgentStatus") or T"Disabled"
   local count = value("rpc.multiap.ExtenderNumberOfEntries")
   if connected and connected ~= "" then ngx.print(ui.createLabel(T"Agent connection", connected)) end
@@ -71,7 +53,6 @@ if mesh.is_supported() then
 elseif setup.can_initialize() then
   ngx.print('<input type="hidden" name="setup_mode" value="initialize">')
   ngx.print(ui.createAlertBlock(T"Native EasyMesh components and a compatible configuration template were detected. Initialization copies the current main Wi-Fi credentials using this device's own firmware files. Services remain disabled and routing stays unchanged until you select a role. Verify agent registration and credential propagation after setup.", {alert={class="alert alert-info"}}))
-  ngx.print(ui.createInputSelect(T"EasyMesh bands", "mesh_bands", band_options(), "both"))
   ngx.print(ui.createSwitch(T"Initialize native EasyMesh", "initialize_confirm", "0"))
 else
   ngx.print(ui.createAlertBlock(T"Native EasyMesh is unavailable on this firmware.", {alert={class="alert alert-warning"}}))

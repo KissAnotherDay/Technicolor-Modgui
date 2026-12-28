@@ -249,13 +249,10 @@ if __name__ == '__main__':
     def test_dga4331_cards_show_before_web_registration(self):
         self.run_cards(r"""
 files['/cards'][#files['/cards'] + 1] = '019_wifi6.lp'
-files['/cards'][#files['/cards'] + 1] = '022_ledmap.lp'
 cards.setpath('/cards')
 local shown = table.concat(cards.cards(), ',')
 assert(shown:find('019_wifi6%.lp'), shown)
-assert(shown:find('022_ledmap%.lp'), shown)
 assert(cards.get_modal_from_card('019_wifi6.lp') == '/modals/wifi6-modal.lp')
-assert(cards.get_modal_from_card('022_ledmap.lp') == '/modals/diagnostics-leds-modal.lp')
 """)
 
     def test_registered_dga4331_card_mapping_wins_over_fallback(self):

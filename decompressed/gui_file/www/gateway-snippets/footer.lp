@@ -32,8 +32,6 @@ local lang_credit = ""
 
 if tostring(gettext.language()) == "it-it" then
 	lang_credit = "DarkNiko, bovirus"
-elseif tostring(gettext.language()) == "de-de" then
-	lang_credit = "meyergru"
 end
 
 local html = {}

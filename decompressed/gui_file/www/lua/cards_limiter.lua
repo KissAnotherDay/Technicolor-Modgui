@@ -70,8 +70,7 @@ function M.card_limited(info, cardname)
 		return true
 	end
 	-- DGA4331-only cards must never render on other models.
-	if info and not info.isDGA4331 and (cardname == "wifi6.lp" or cardname == "019_wifi6.lp"
-		or cardname == "ledmap.lp" or cardname == "022_ledmap.lp") then
+	if info and not info.isDGA4331 and (cardname == "wifi6.lp" or cardname == "019_wifi6.lp") then
 		return true
 	end
 	return false

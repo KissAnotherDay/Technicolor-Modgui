@@ -1,15 +1,15 @@
 
 # Unreleased
 
-- Fix Ethernet speed modal paths, put the EasyMesh band selector on the first EasyMesh tab, and make band selection work on native EasyMesh setups without web.main associations
+- Fix Ethernet speed modal paths and link status
+- Remove German translations; the GUI now ships Italian and English only
+- Fix Wi-Fi analyzer staying empty on a fixed channel by falling back to driver scan results when the transformer bsslist is empty
+- Add an Ethernet speed card for all models: per-port link and configured speed with Auto/10/100/1000 Mbps and duplex selection
 
-- Add an Ethernet speed card for all models: per-port link and configured speed with Auto/10/100/1000 Mbps and duplex selection, plus a visible EasyMesh setup/initialize button on the EasyMesh card
-
-- Add Italian and German translations for the DGA4331 Wi-Fi 6 and front LED cards, and place the Wi-Fi 6 card right after Wireless
-- Add EasyMesh band selection to setup: initialize on all bands or a single band, and switch an initialized configuration between all, 2.4 GHz only and 5 GHz only
+- Add Italian translations for the DGA4331 Wi-Fi 6 card, and place the Wi-Fi 6 card right after Wireless
 - Point GUI updates, release links, changelog and xDSL driver downloads to KissAnotherDay/Technicolor-Modgui
-- Show the DGA4331 Wi-Fi 6 and front LED cards even before web registration runs during GUI installation
-- Add DGA4331-only Wi-Fi 6 and front LED cards: per-band ax status, channel/width, radio traffic and error rates, ax/ac/n client counts, and live front-panel LED state
+- Show the DGA4331 Wi-Fi 6 card even before web registration runs during GUI installation
+- Add DGA4331-only Wi-Fi 6 card: per-band ax status, channel/width, radio traffic and error rates, ax/ac/n client counts
 - Fix DGA4331 EasyMesh frequency bands, WPA3 password handling, stale Wi-Fi standard minimums and the missing WiFi NSC switch; make model detection and 19.x opkg setup idempotent
 - Add SIP extensions for the mmpbx telephony stack: a converted native plugin with enable/disable rollback, a SIP Device page, extension support in the in/out call map and an Internal Calls tab (DGA4132, firmware 19.4)
 - Add a RIP inventory to GUI Settings: every RIP parameter the driver exposes in /proc/rip is displayed

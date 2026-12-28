@@ -4545,8 +4545,6 @@ msgstr "Personalizza schede"
 msgid "Choose which cards to display. GUI Settings always remains available."
 msgstr "Scegli quali schede visualizzare. Le impostazioni GUI rimangono sempre accessibili."
 
-msgid "All bands"
-msgstr "Tutte le bande"
 
 msgid "Current configuration"
 msgstr "Configurazione attuale"
@@ -4964,14 +4962,10 @@ msgstr "Errori e scarti"
 msgid "Extension channel"
 msgstr "Canale di estensione"
 
-msgid "Front LEDs"
-msgstr "LED frontali"
 
 msgid "Max PHY rate"
 msgstr "Velocità PHY massima"
 
-msgid "No LED data"
-msgstr "Nessun dato LED"
 
 msgid "No radio data"
 msgstr "Nessun dato radio"
@@ -5012,11 +5006,7 @@ msgstr "ax disattivato"
 msgid "other"
 msgstr "altri"
 
-msgid "EasyMesh bands"
-msgstr "Bande EasyMesh"
 
-msgid "only"
-msgstr "solamente"
 
 msgid "Ethernet speed"
 msgstr "Velocità Ethernet"
@@ -5039,11 +5029,6 @@ msgstr "Full duplex"
 msgid "Half duplex"
 msgstr "Half duplex"
 
-msgid "Initialize EasyMesh"
-msgstr "Inizializza EasyMesh"
 
 msgid "Changing the speed renegotiates the link: the connection on that port drops briefly. A forced speed must match the device on the other side, otherwise the link may stay down."
 msgstr "Cambiare la velocità rinegozia il collegamento: la connessione su quella porta cade per qualche istante. Una velocità forzata deve corrispondere al dispositivo dall'altra parte, altrimenti il collegamento può restare giù."
-
-msgid "EasyMesh is already initialized on this device. The initialize button only appears before the first initialization; here you can change role and bands."
-msgstr "EasyMesh è già inizializzato su questo dispositivo. Il tasto di inizializzazione appare solo prima della prima inizializzazione; qui puoi cambiare ruolo e bande."

@@ -188,7 +188,6 @@ local card_check_rule = {
 	{ name = 'certificates_card', card = '021_certificates.lp', modal = 'certificateslists' },
 	{ name = 'wifiExtender_card', card = '020_wifiExtender.lp', modal = 'easyMeshConfiguration' },
 	{ name = 'wifi6_card', card = '019_wifi6.lp', modal = 'wifi6modal' },
-	{ name = 'ledmap_card', card = '022_ledmap.lp', modal = 'diagnosticsledsmodal' },
 	{ name = 'ethernet_card', card = '023_ethernet.lp', modal = 'ethernetspeedmodal' },
 }
 

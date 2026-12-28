@@ -134,29 +134,4 @@ function M.wifi6()
   return radios, totals
 end
 
-local led_order = {power = 1, broadband = 2, internet = 3, ethernet = 4,
-  wireless = 5, wifi = 5, wps = 6, voip = 7, phone = 7}
-
-function M.leds()
-  local leds = {}
-  for _, row in ipairs(rows("rpc.Leds.Led.")) do
-    local name = plain(row.Name) ~= "" and plain(row.Name) or plain(row.paramindex)
-    if name ~= "" then
-      leds[#leds + 1] = {
-        name = name,
-        label = name,
-        status = plain(row.Status),
-        color = plain(row.Color),
-        brightness = plain(row.Brightness),
-      }
-    end
-  end
-  table.sort(leds, function(a, b)
-    local ra, rb = led_order[a.name:lower()] or 99, led_order[b.name:lower()] or 99
-    if ra ~= rb then return ra < rb end
-    return a.name < b.name
-  end)
-  return leds
-end
-
 return M

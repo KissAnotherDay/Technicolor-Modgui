@@ -83,9 +83,9 @@ local stbLimit = false
 
 -- With a fixed channel the ACS rescan does not make the driver scan, so the neighbour list stays empty.
 -- Start the scan on the driver ourselves (the same thing "wl -i wlX scan" does).
-local function startDriverScan(iface)
+local function wlCommand(iface)
   iface = iface and tostring(iface) or ""
-  if not match(iface, "^wl%d+$") then return end
+  if not match(iface, "^wl%d+$") then return nil end
   local lfs = require("lfs")
   local wl = "wl"
   for _, path in ipairs({"/usr/sbin/wl", "/usr/bin/wl", "/sbin/wl", "/bin/wl"}) do
@@ -94,9 +94,27 @@ local function startDriverScan(iface)
       break
     end
   end
-  require("modgui").execute(wl .. " -i " .. iface .. " scan")
+  return wl .. " -i " .. iface
+end
+
+local function startDriverScan(iface)
+  local command = wlCommand(iface)
+  if not command then return end
+  require("modgui").execute(command .. " scan")
   -- the scan is asynchronous: give the driver time to collect the results
   ngx.sleep(8)
+end
+
+-- The transformer bsslist can stay empty on a fixed channel even though the
+-- driver scan found networks: read the scan results directly as a fallback.
+local function driverScanRows(iface)
+  local command = wlCommand(iface)
+  if not command then return {} end
+  local handle = require("modgui").popen(command .. " scanresults")
+  if not handle then return {} end
+  local text = handle:read("*a") or ""
+  handle:close()
+  return require("wifi_analyzer_helper").parse_scanresults(text)
 end
 
 -- Return the acs data for selected radio to generate Analyzer graph
@@ -121,6 +139,9 @@ local function getAcsData(cradio, delay, scanIface)
     end
   end
   bsslistData = content_helper.convertResultToObject("rpc.wireless.bssid.@" .. cradio .. ".bsslist.",bsslistData)
+  if scanIface and (not bsslistData or not next(bsslistData)) then
+    bsslistData = driverScanRows(scanIface)
+  end
   local buffer = {}
   local success = json.encode (bsslistData, { indent = false, buffer = buffer})
   if success then
@@ -135,7 +156,7 @@ if ngx.req.get_method() == "POST" and  ngx.req.get_post_args().action =="rescan"
    local rescan_val = format ('rpc.wireless.radio.@%s.acs.rescan', cradio)
    proxy.set(rescan_val, "1")
    startDriverScan(ngx.req.get_post_args().iface)
-   getAcsData(cradio, true)
+   getAcsData(cradio, true, ngx.req.get_post_args().iface)
 elseif getWifiAnalyzer and getargs.getAcsData then
    getAcsData(getradio, false, getWifiAnalyzer)
 end

@@ -28,10 +28,6 @@ class EthernetCard(unittest.TestCase):
         for value in ('"auto"', '"10"', '"100"', '"1000"', '"full"', '"half"'):
             self.assertIn(value, modal)
 
-    def test_easymesh_card_has_setup_button(self):
-        card = (GUI / 'www/cards/020_wifiExtender.lp').read_text()
-        self.assertIn('T"Initialize EasyMesh"', card)
-        self.assertIn('easy-mesh-configuration.lp?setup=1', card)
 
     @unittest.skipUnless(LUA, 'lua not available')
     def test_helper_ports(self):
@@ -54,6 +50,17 @@ package.preload["web.content_helper"] = function()
       {paramindex = "@eth0", enable = "1", speed = "100", duplex = "half", wan = ""},
     }
   end }
+end
+local real_open = io.open
+io.open = function(path)
+  local files = {
+    ["/sys/class/net/eth0/carrier"] = "1", ["/sys/class/net/eth0/speed"] = "1000",
+    ["/sys/class/net/eth4/carrier"] = "0", ["/sys/class/net/eth4/speed"] = "0",
+  }
+  if files[path] then
+    return { read = function() return files[path] end, close = function() end }
+  end
+  return real_open(path)
 end
 local helper = dofile(os.getenv("HELPER_PATH"))
 local ports = helper.ports()

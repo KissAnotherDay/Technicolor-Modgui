@@ -48,7 +48,6 @@ local function get_config()
   -- DGA4331 cards must show even before web registration runs.
   for _, fallback in ipairs({
     {card = "019_wifi6.lp", modal = "/modals/wifi6-modal.lp"},
-    {card = "022_ledmap.lp", modal = "/modals/diagnostics-leds-modal.lp"},
     {card = "023_ethernet.lp", modal = "/modals/ethernet-speed-modal.lp"},
   }) do
     local name = clean_card(fallback.card)

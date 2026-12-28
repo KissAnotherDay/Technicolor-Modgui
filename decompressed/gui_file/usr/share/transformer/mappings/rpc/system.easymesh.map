@@ -5,8 +5,7 @@ local mapping = {
     name = "rpc.system.easymesh.", access = "readOnly", minEntries = 1, maxEntries = 1,
     parameters = {
       initializable = { access = "readOnly", type = "boolean" },
-      initialize = { access = "readWrite", type = "string" },
-      bands = { access = "readWrite", type = "string" },
+      initialize = { access = "readWrite", type = "boolean" },
       boosterAvailable = { access = "readOnly", type = "boolean" },
       boosterStatus = { access = "readOnly", type = "string" },
       boosterConfigure = { access = "readWrite", type = "string" },
@@ -15,7 +14,6 @@ local mapping = {
   get = {
     initializable = function() return setup.can_initialize() and "1" or "0" end,
     initialize = "0",
-    bands = function() return setup.current_bands() end,
     boosterAvailable = function()
       return require("transformer.shared.easymesh_agent").available() and "1" or "0"
     end,
@@ -26,17 +24,8 @@ local mapping = {
   },
   set = {
     initialize = function(_, _, value)
-      if value ~= "1" and value ~= "both" and value ~= "2g" and
-        value ~= "5g" and value ~= "6g" then
-        return nil, "Initialization requires explicit opt-in."
-      end
-      return setup.initialize(value)
-    end,
-    bands = function(_, _, value)
-      if value ~= "both" and value ~= "2g" and value ~= "5g" and value ~= "6g" then
-        return nil, "Invalid EasyMesh band selection."
-      end
-      return setup.set_bands(value)
+      if value ~= "1" then return nil, "Initialization requires explicit opt-in." end
+      return setup.initialize()
     end,
     boosterConfigure = function(_, _, value)
       if type(value) ~= "string" or #value > 1024 then return nil, "Invalid EasyMesh configuration." end

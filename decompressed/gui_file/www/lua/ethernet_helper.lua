@@ -3,12 +3,13 @@ local content_helper = require("web.content_helper")
 
 local M = {}
 
-local function value(path)
-  local ok, data = pcall(proxy.get, path)
-  if ok and data and data[1] and data[1].value ~= nil then
-    return tostring(data[1].value)
-  end
-  return ""
+local function sysfs(name, file)
+  if not name:match("^[%w_%-]+$") then return "" end
+  local handle = io.open("/sys/class/net/" .. name .. "/" .. file, "r")
+  if not handle then return "" end
+  local data = handle:read("*l") or ""
+  handle:close()
+  return data
 end
 
 function M.ports()
@@ -26,8 +27,8 @@ function M.ports()
         speed = row.speed ~= "" and row.speed or "auto",
         duplex = row.duplex ~= "" and row.duplex or "full",
         wan = row.wan == "1",
-        status = value("sys.eth.port.@" .. name .. ".status"),
-        link_speed = value("sys.eth.port.@" .. name .. ".speed"),
+        status = sysfs(name, "carrier") == "1" and "up" or "down",
+        link_speed = sysfs(name, "speed"),
       }
     end
   end

@@ -31,7 +31,6 @@ class StaticChecks(unittest.TestCase):
         unlock = (GUI / 'usr/share/transformer/scripts/unlock_and_refresh_web_config.lua').read_text()
         self.assertIn("name = 'wifi6modal'", unlock)
         self.assertIn("card = '019_wifi6.lp', modal = 'wifi6modal'", unlock)
-        self.assertIn("card = '022_ledmap.lp', modal = 'diagnosticsledsmodal'", unlock)
 
     def test_opkg_19_reinstall_is_idempotent_and_probe_has_timeout(self):
         source = (GUI / 'etc/modgui_scripts/02_specific.sh').read_text()
@@ -136,8 +135,6 @@ assert(radios[1].ax_active and not radios[2].ax_active and radios[2].ax_supporte
 assert(radios[2].clients.ax == 1 and radios[2].clients.ac == 1 and radios[2].clients.total == 2)
 assert(totals.total == 3 and totals.ax == 1 and totals.n == 1)
 assert(radios[1].error_pct == 1)
-local leds = helper.leds()
-assert(leds[1].name == 'power' and leds[2].name == 'broadband' and leds[4].name == 'voip')
 '''
         self.run_lua(script)
 
@@ -149,14 +146,13 @@ package.preload['web.content_helper'] = function() return {getExactContent = fun
         script += f'local limiter = assert(loadfile({str(GUI / "www/lua/cards_limiter.lua")!r}))()\n'
         script += r'''
 assert(limiter.card_limited({isDGA4331=false}, 'wifi6.lp'))
-assert(limiter.card_limited({isDGA4331=false}, '022_ledmap.lp'))
 assert(not limiter.card_limited({isDGA4331=true}, 'wifi6.lp'))
 assert(not limiter.card_limited({isDGA4331=false}, 'wireless.lp'))
 '''
         self.run_lua(script)
 
     def test_cards_render_only_on_dga4331(self):
-        for card, marker in (('019_wifi6.lp', 'ax 2'), ('022_ledmap.lp', 'power')):
+        for card, marker in (('019_wifi6.lp', 'ax 2'),):
             script = r'''
 local is4331 = IS4331
 local output = ''
