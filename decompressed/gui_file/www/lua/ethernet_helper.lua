@@ -3,6 +3,12 @@ local content_helper = require("web.content_helper")
 
 local M = {}
 
+local function untaint(value)
+  if value == nil then return "" end
+  if string.untaint then value = string.untaint(value) end
+  return tostring(value)
+end
+
 local function sysfs(name, file)
   if not name:match("^[%w_%-]+$") then return "" end
   local handle = io.open("/sys/class/net/" .. name .. "/" .. file, "r")
@@ -19,14 +25,14 @@ function M.ports()
   end)
   if not ok or type(rows) ~= "table" then return ports end
   for _, row in ipairs(rows) do
-    local name = row.paramindex and row.paramindex:gsub("^@", "")
+    local name = untaint(row.paramindex):gsub("^@", "")
     if name and name ~= "" then
       ports[#ports + 1] = {
         name = name,
-        enable = row.enable or "",
-        speed = (row.speed == "10" or row.speed == "100") and row.speed or "auto",
-        duplex = row.duplex ~= "" and row.duplex or "full",
-        wan = row.wan == "1",
+        enable = untaint(row.enable),
+        speed = (untaint(row.speed) == "10" or untaint(row.speed) == "100") and untaint(row.speed) or "auto",
+        duplex = untaint(row.duplex) ~= "" and untaint(row.duplex) or "full",
+        wan = untaint(row.wan) == "1",
         status = sysfs(name, "carrier") == "1" and "up" or "down",
         link_speed = sysfs(name, "speed"),
       }

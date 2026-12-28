@@ -5032,3 +5032,6 @@ msgstr "Half duplex"
 
 msgid "Changing the speed renegotiates the link: the connection on that port drops briefly. A forced speed must match the device on the other side, otherwise the link may stay down."
 msgstr "Cambiare la velocità rinegozia il collegamento: la connessione su quella porta cade per qualche istante. Una velocità forzata deve corrispondere al dispositivo dall'altra parte, altrimenti il collegamento può restare giù."
+
+msgid "Configured"
+msgstr "Configurata"
