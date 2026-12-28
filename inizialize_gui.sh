@@ -36,6 +36,11 @@ if [ "$CI" == "true" ]; then
 	fi
 fi
 
+# Source checkouts may not preserve executable bits.
+chmod +x decompressed/base/etc/init.d/rootdevice \
+	decompressed/gui_file/etc/modgui_scripts/* \
+	decompressed/gui_file/usr/share/transformer/scripts/*
+
 mkdir -p compressed
 
 echo "Creating GUI dir"
