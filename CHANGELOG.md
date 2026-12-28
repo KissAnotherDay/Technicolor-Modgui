@@ -1,6 +1,8 @@
 
 # Unreleased
 
+- Add DGA4331-only Wi-Fi 6 and front LED cards: per-band ax status, channel/width, radio traffic and error rates, ax/ac/n client counts, and live front-panel LED state
+- Fix DGA4331 EasyMesh frequency bands, WPA3 password handling, stale Wi-Fi standard minimums and the missing WiFi NSC switch; make model detection and 19.x opkg setup idempotent
 - Add SIP extensions for the mmpbx telephony stack: a converted native plugin with enable/disable rollback, a SIP Device page, extension support in the in/out call map and an Internal Calls tab (DGA4132, firmware 19.4)
 - Add a RIP inventory to GUI Settings: every RIP parameter the driver exposes in /proc/rip is displayed
 - Fix firmware upgrades aborting on hidden modoverlay files, and persist the latest upgrade log outside the GUI log rotation path

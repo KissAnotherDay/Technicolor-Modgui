@@ -1044,7 +1044,7 @@ local function getParamsAndValidation()
     security = gVIES(secmodes),
     ssid = gAV(gVSLIR(1,32),getValidateExtraSpaces),
     wep_key = gVIPIL(vWEP,"security", {"wep"}),
-    wpa_psk = gVIPIL(vPSK,"security", {"wpa-psk", "wpa2-psk", "wpa-wpa2-psk"}),
+    wpa_psk = gVIPIL(vPSK,"security", {"wpa-psk", "wpa2-psk", "wpa-wpa2-psk", "wpa3-psk", "wpa2-wpa3-psk"}),
     wps_enabled = gOV(vB),
     acl_mode = gVIES(acl_modes),
     radius_authent_ip = VIPIL_IP,
@@ -1624,7 +1624,7 @@ end
 
     local pskclass = {
         group = {
-            class ="monitor-security monitor-wpa-psk monitor-wpa2-psk monitor-wpa-wpa2-psk",
+            class ="monitor-security monitor-wpa-psk monitor-wpa2-psk monitor-wpa-wpa2-psk monitor-wpa3-psk monitor-wpa2-wpa3-psk",
         },
         input = {
             class= "span4",

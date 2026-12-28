@@ -325,13 +325,14 @@ local set = function(mapping, param, value, key)
     if param == "standard" then
         local radioData = network.getRadioInfo(key)
         local standard = radioData and tostring(radioData.supported_standards or "") or ""
-        if staModeMap[value] and (standard == "bgnax" or standard == "anacax") then
+        if standard == "bgnax" or standard == "anacax" then
             wirelessBinding.sectionname = key
             wirelessBinding.option = "sta_minimum_mode"
-            uci_helper.set_on_uci(wirelessBinding, staModeMap[value], commitapply)
-            if value ~= "nac" then
+            -- Clear stale minimums when returning to the full standard.
+            uci_helper.set_on_uci(wirelessBinding, staModeMap[value] or "none", commitapply)
+            if staModeMap[value] and value ~= "nac" then
                 value = standard
-            else
+            elseif value == "nac" then
                 value = "anac"
             end
         end

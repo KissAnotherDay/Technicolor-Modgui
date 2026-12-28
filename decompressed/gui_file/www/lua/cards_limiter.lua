@@ -40,7 +40,15 @@ function M.get_limit_info()
 		hasEasyMesh = em.is_available and em.is_available() or em.is_supported()
 	end
 
+	local isDGA4331 = false
+	local ok_4331, helper4331 = pcall(require, "dga4331_helper")
+	if ok_4331 and helper4331 and helper4331.is_dga4331 then
+		local ok_model, result = pcall(helper4331.is_dga4331)
+		isDGA4331 = ok_model and result == true
+	end
+
 	return {
+		isDGA4331 = isDGA4331,
 		isLTEBoard = isLTEBoard,
 		hasEasyMesh = hasEasyMesh,
 		hasDataUsage = has_datausage_backend(),
@@ -59,6 +67,11 @@ function M.card_limited(info, cardname)
 		return true
 	end
 	if info and not info.hasPairing and (cardname == "certificates.lp" or cardname == "021_certificates.lp") then
+		return true
+	end
+	-- DGA4331-only cards must never render on other models.
+	if info and not info.isDGA4331 and (cardname == "wifi6.lp" or cardname == "019_wifi6.lp"
+		or cardname == "ledmap.lp" or cardname == "022_ledmap.lp") then
 		return true
 	end
 	return false

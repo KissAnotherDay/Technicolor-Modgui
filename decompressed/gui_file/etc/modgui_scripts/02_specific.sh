@@ -87,7 +87,7 @@ EOF
   has_kernel_feed=0
   for profile in "" ${platform:+"$platform"}; do
     feed_url="https://francyesco.github.io/GUI_ipk/kernel/$running_kernel${profile:+-$profile}"
-    if curl -fsL "$feed_url/Packages.gz" -o /dev/null; then
+    if curl -fsL "$feed_url/Packages.gz" --connect-timeout 5 --max-time 15 -o /dev/null; then
       has_kernel_feed=1
       append_missing_opkg_feeds <<EOF
 src/gz modgui_kernel_$running_kernel${profile:+_$profile} $feed_url
@@ -128,20 +128,19 @@ apply_right_opkg_repo() {
     case $marketing_version in
     "19."*)
       sed -i '/homeware\/18\/brcm63xx-tch/d' /etc/opkg.conf #remove old setted feeds
-      sed -i '/Ansuel\/GUI_ipk\/kernel-4.1/d' /etc/opkg.conf #remove old setted feeds
       sed -i '/repository\.macoers\.com\/homeware\/19\/brcm6xxx-tch/d' /etc/opkg.conf #remove broken 19 macoers feeds
-      if ! grep -q "Ansuel/GUI_ipk/kernel-4.1" $opkg_file; then
-        cat <<EOF >>$opkg_file
-arch all 100
-arch arm_cortex-a9 200
-arch arm_cortex-a9_neon 300
+      # Keep arch lines and feeds idempotent across reinstalls.
+      awk '!($0 == "arch all 100" || $0 == "arch arm_cortex-a9 200" || $0 == "arch arm_cortex-a9_neon 300") || !seen[$0]++' "$opkg_file" > "$opkg_file.tmp" && cat "$opkg_file.tmp" > "$opkg_file" && rm -f "$opkg_file.tmp"
+      for arch_line in "arch all 100" "arch arm_cortex-a9 200" "arch arm_cortex-a9_neon 300"; do
+        grep -qx "$arch_line" "$opkg_file" || printf '%s\n' "$arch_line" >> "$opkg_file"
+      done
+      append_missing_opkg_feeds <<EOF
 src/gz chaos_calmer_base https://raw.githubusercontent.com/Ansuel/GUI_ipk/kernel-4.1/base
 src/gz chaos_calmer_packages https://raw.githubusercontent.com/Ansuel/GUI_ipk/kernel-4.1/packages
 src/gz chaos_calmer_luci https://raw.githubusercontent.com/Ansuel/GUI_ipk/kernel-4.1/luci
 src/gz chaos_calmer_routing https://raw.githubusercontent.com/Ansuel/GUI_ipk/kernel-4.1/routing
 src/gz chaos_calmer_telephony https://raw.githubusercontent.com/Ansuel/GUI_ipk/kernel-4.1/telephony
 EOF
-      fi
       sed -i '/repository\/homeware\/18\/brcm63xx-tch/d' /etc/opkg.conf #remove old setted feeds
       append_missing_opkg_feeds <<EOF
 src/gz chaos_calmer_base_macoers https://repository.macoers.com/homeware/18/brcm63xx-tch/VANTW/base
@@ -384,7 +383,7 @@ case $marketing_version in
   ;;
 "16."* | "17."*)
   [ "$cpu_type" = "armv7l" ] && {
-    [ -z "${device_type##*TG800*}" ] && install_specific TG800 || install_specific DGA
+    [ -n "$device_type" ] && [ -z "${device_type##*TG800*}" ] && install_specific TG800 || install_specific DGA
   }
   [ "$cpu_type" = "mips" ] && install_specific TG789
   ;;
@@ -401,24 +400,24 @@ esac
 uci commit modgui
 
 remove_stale_guest_wep_keys
-[ -z "${device_type##*DGA4130*}" ] && ledfw_extract "DGA"
-[ -z "${device_type##*DGA4132*}" ] && ledfw_extract "DGA"
-[ -z "${device_type##*DGA4131*}" ] && ledfw_extract "DGA4131"
-if [ -z "${device_type##*DGA4331*}" ]; then
+[ -n "$device_type" ] && [ -z "${device_type##*DGA4130*}" ] && ledfw_extract "DGA"
+[ -n "$device_type" ] && [ -z "${device_type##*DGA4132*}" ] && ledfw_extract "DGA"
+[ -n "$device_type" ] && [ -z "${device_type##*DGA4131*}" ] && ledfw_extract "DGA4131"
+if [ -n "$device_type" ] && [ -z "${device_type##*DGA4331*}" ]; then
   disable_unsupported_wifi_power_bypass
   ledfw_extract "DGA4331"
 fi
-[ -z "${device_type##*TG788vn*}" ] && ledfw_extract "TG788"
-[ -z "${device_type##*TG788vn*}" ] && ledfw_rework_TG788
-[ -z "${device_type##*TG789*}" ] && ledfw_extract "TG789"
-[ -z "${device_type##*TG589*}" ] && ledfw_rework_TG799
-[ -z "${device_type##*TG799*}" ] && ledfw_rework_TG799
-[ -z "${device_type##*TG800*}" ] && ledfw_rework_TG800
-#[ -z "${device_type##*DGA413*}" ] && wifi_fix_24g
+[ -n "$device_type" ] && [ -z "${device_type##*TG788vn*}" ] && ledfw_extract "TG788"
+[ -n "$device_type" ] && [ -z "${device_type##*TG788vn*}" ] && ledfw_rework_TG788
+[ -n "$device_type" ] && [ -z "${device_type##*TG789*}" ] && ledfw_extract "TG789"
+[ -n "$device_type" ] && [ -z "${device_type##*TG589*}" ] && ledfw_rework_TG799
+[ -n "$device_type" ] && [ -z "${device_type##*TG799*}" ] && ledfw_rework_TG799
+[ -n "$device_type" ] && [ -z "${device_type##*TG800*}" ] && ledfw_rework_TG800
+#[ -n "$device_type" ] && [ -z "${device_type##*DGA413*}" ] && wifi_fix_24g
 
 ls /tmp/ledfw* 1>/dev/null 2>&1 && rm /tmp/ledfw* #clean ledfw bz2 from /tmp
 
-[ -z "${device_type##*TG788*}" ] && remove_wizard_5ghz
+[ -n "$device_type" ] && [ -z "${device_type##*TG788*}" ] && remove_wizard_5ghz
 
 if [ -f /proc/rip/0122 ]; then
   logecho "WARNING! RIP_ID_RESTRICTED_DOWNGR_TS detected!!"
@@ -428,7 +427,7 @@ if [ -f /proc/rip/0123 ]; then
 fi
 
 #Fix led issues
-if [ -z "${device_type##*DGA4131*}" ]; then
+if [ -n "$device_type" ] && [ -z "${device_type##*DGA4131*}" ]; then
   if [ ! "$(uci get -q ledfw.ambient.active)" ]; then
     uci set ledfw.ambient=led
     uci set ledfw.ambient.active='1'

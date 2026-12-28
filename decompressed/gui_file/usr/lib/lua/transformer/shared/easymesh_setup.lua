@@ -165,6 +165,8 @@ function M.seed(c, source)
       end
       bands = table.concat(radios, ",")
     end
+    -- Native MultiAP uses band classes, not the 5 GHz device name.
+    bands = ("," .. bands .. ","):gsub(",radio_5G,", ",radio_5Gl,radio_5Gu,"):sub(2, -2)
     for key, value in pairs({ssid=p.ssid, wpa_psk_key=p.key, security_mode="wpa2-psk",
       state=active, operational_state=active, public_state="1", fronthaul="1", backhaul="0",
       type="home", frequency_bands=bands}) do

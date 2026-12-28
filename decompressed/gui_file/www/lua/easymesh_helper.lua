@@ -36,9 +36,11 @@ function M.get_frequency_options()
       local band = success and values and values[1] and values[1].value
       if string.untaint then band = string.untaint(band) end
       if (band == "2.4GHz" or band == "5GHz" or band == "6GHz") and not seen[name] then
+        -- Native MultiAP uses band classes, not the 5 GHz device name.
+        local value = name == "radio_5G" and "radio_5Gl,radio_5Gu" or name
         groups[band] = groups[band] or {}
-        groups[band][#groups[band] + 1] = name
-        all[#all + 1], seen[name] = name, true
+        groups[band][#groups[band] + 1] = value
+        all[#all + 1], seen[name] = value, true
       end
     end
   end

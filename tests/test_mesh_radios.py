@@ -274,7 +274,7 @@ assert(choices[4][1] == 'radio_2G,radio_5Gl,radio_5Gu,radio_6G')
 names = {{path = 'rpc.wireless.radio.@radio_5G.'}}
 bands = {radio_5G = '5GHz'}
 choices = mesh.get_frequency_options()
-assert(#choices == 1 and choices[1][1] == 'radio_5G')
+assert(#choices == 1 and choices[1][1] == 'radio_5Gl,radio_5Gu')
 bands = {}; assert(#mesh.get_frequency_options() == 0)
 '''
         result = subprocess.run([LUA, '-'], input=script, text=True, capture_output=True)

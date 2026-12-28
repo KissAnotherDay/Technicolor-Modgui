@@ -125,7 +125,7 @@ ngx.print(ui_helper.createMessages(message_helper.popMessages()))
 	    
 	    local html = {}
 	    html[#html + 1] = '<legend>' .. T"LED Settings" .. '</legend>'
-		if prod_friendly_name[1].value:match("4130") or  prod_friendly_name[1].value:match("4132") or prod_friendly_name[1].value:match("TG789") then
+		if prod_friendly_name[1].value:match("4130") or  prod_friendly_name[1].value:match("4132") or prod_friendly_name[1].value:match("4331") or prod_friendly_name[1].value:match("TG789") then
 			html[#html + 1] = ui_helper.createAlertBlock(T"Turn the WiFi LEDs on if at least one client is connected to the corresponding radio.", info_box)
 			html[#html + 1] = ui_helper.createSwitch(T"WiFi NSC", "ledfw_wifinsc", content["ledfw_wifinsc"])
 		end

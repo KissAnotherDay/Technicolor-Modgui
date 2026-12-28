@@ -84,7 +84,7 @@ telstra_support_check() {
 device_type="$(uci get -q env.var.prod_friendly_name)"
 
 trafficmon_support #support trafficmon
-[ -z "${device_type##*DGA413*}" ] && check_new_dlnad #this enable a new dlna deamon introduced with 17.1, the old one is keep
+[ -n "$device_type" ] && [ -z "${device_type##*DGA413*}" ] && check_new_dlnad #this enable a new dlna deamon introduced with 17.1, the old one is keep
 logecho "Move Aria2 dir"
 check_aria_dir #Fix config function
 logecho "Reinstalling Telstra GUI if needed..."
