@@ -45,6 +45,21 @@ local function get_config()
     end
   end)
   cursor:unload("web")
+  -- DGA4331 cards must show even before web registration runs.
+  for _, fallback in ipairs({
+    {card = "019_wifi6.lp", modal = "/modals/wifi6-modal.lp"},
+    {card = "022_ledmap.lp", modal = "/modals/diagnostics-leds-modal.lp"},
+  }) do
+    local name = clean_card(fallback.card)
+    if not config.cards[name] then
+      config.cards[name] = {modal = fallback.modal, hide = false, visible = true}
+      config.card_to_modal[fallback.card] = fallback.modal
+      config.card_to_modal[name] = fallback.modal
+      if not config.modal_to_card[fallback.modal] then
+        config.modal_to_card[fallback.modal] = fallback.card
+      end
+    end
+  end
   ngx.ctx.modgui_cards_config = config
   return config
 end
