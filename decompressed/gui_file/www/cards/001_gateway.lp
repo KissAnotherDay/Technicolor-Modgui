@@ -47,7 +47,7 @@ ngx.print('\
       <i class="fa fa-info" id="Gateway_=LED_Id"></i>\
       <strong id = "Version_Id">');  ngx.print(string.format(T"Version %s (%s)", content.name, content.version)); ngx.print('</strong><br/>');
 	  ngx.print('<span class="subinfos">' ..  T"CPU Load"..":" ); ngx.print('\
-					<strong data-bind="text: cpuload">\
+					<strong data-bind="text: cpuusage">\
 					</strong></span></p>\
       <div data-remote="/modals/gateway-modal.lp" data-id="gateway-modal"', divStyle, '>\
 	    <picture>\

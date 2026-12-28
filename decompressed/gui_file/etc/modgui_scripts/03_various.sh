@@ -194,7 +194,21 @@ alias fastfetch="/root/fastfetch"
 EOF
 }
 
+disable_unused_services() {
+  # DGA4331 only, once: manual re-enable must survive GUI updates.
+  [ -f /root/.modgui_unused_services_disabled ] && return
+  uci get env.var.prod_friendly_name 2>/dev/null | grep -q 4331 || return
+  for service in mobiled opticald lxc mmpbxd; do
+    if [ -x "/etc/init.d/$service" ]; then
+      "/etc/init.d/$service" stop >/dev/null 2>&1
+      "/etc/init.d/$service" disable >/dev/null 2>&1
+    fi
+  done
+  touch /root/.modgui_unused_services_disabled
+}
+
 checkver_cron
+disable_unused_services
 clear_cache_cron
 profile_aliases
 remove_christmas_cron
