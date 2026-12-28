@@ -1,6 +1,8 @@
 
 # Unreleased
 
+- Add an Ethernet speed card for all models: per-port link and configured speed with Auto/10/100/1000 Mbps and duplex selection, plus a visible EasyMesh setup/initialize button on the EasyMesh card
+
 - Add Italian and German translations for the DGA4331 Wi-Fi 6 and front LED cards, and place the Wi-Fi 6 card right after Wireless
 - Add EasyMesh band selection to setup: initialize on all bands or a single band, and switch an initialized configuration between all, 2.4 GHz only and 5 GHz only
 - Point GUI updates, release links, changelog and xDSL driver downloads to KissAnotherDay/Technicolor-Modgui

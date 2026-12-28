@@ -88,6 +88,7 @@ local check_rule = {
 	{ name = 'datausagemodal', target = '/modals/datausage.lp' },
 	{ name = 'datausageajax', target = '/ajax/datausage.lua' },
 	{ name = 'wifi6modal', target = '/modals/wifi6-modal.lp' },
+	{ name = 'ethernetspeedmodal', target = '/modals/ethernet-speed-modal.lp' },
 }
 
 --We add telstra rules anyway as nginx will respond 404 if not found
@@ -188,6 +189,7 @@ local card_check_rule = {
 	{ name = 'wifiExtender_card', card = '020_wifiExtender.lp', modal = 'easyMeshConfiguration' },
 	{ name = 'wifi6_card', card = '019_wifi6.lp', modal = 'wifi6modal' },
 	{ name = 'ledmap_card', card = '022_ledmap.lp', modal = 'diagnosticsledsmodal' },
+	{ name = 'ethernet_card', card = '023_ethernet.lp', modal = 'ethernetspeedmodal' },
 }
 
 -- Preserve the visibility preference from the preview card.

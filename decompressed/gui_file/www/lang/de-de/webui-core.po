@@ -4649,3 +4649,30 @@ msgstr "EasyMesh-Bänder"
 
 msgid "only"
 msgstr "nur"
+
+msgid "Ethernet speed"
+msgstr "Ethernet-Geschwindigkeit"
+
+msgid "Configured speed"
+msgstr "Konfigurierte Geschwindigkeit"
+
+msgid "Link speed"
+msgstr "Verbindungsgeschwindigkeit"
+
+msgid "No Ethernet ports"
+msgstr "Keine Ethernet-Ports"
+
+msgid "Duplex"
+msgstr "Duplex"
+
+msgid "Full duplex"
+msgstr "Vollduplex"
+
+msgid "Half duplex"
+msgstr "Halbduplex"
+
+msgid "Initialize EasyMesh"
+msgstr "EasyMesh initialisieren"
+
+msgid "Changing the speed renegotiates the link: the connection on that port drops briefly. A forced speed must match the device on the other side, otherwise the link may stay down."
+msgstr "Das Ändern der Geschwindigkeit verhandelt die Verbindung neu: Die Verbindung an diesem Port fällt kurz aus. Eine erzwungene Geschwindigkeit muss zum Gerät auf der anderen Seite passen, sonst kann die Verbindung unten bleiben."

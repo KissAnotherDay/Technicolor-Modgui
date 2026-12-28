@@ -21,7 +21,10 @@ if not (ok_em and easymesh_helper and easymesh_helper.is_supported and easymesh_
         end
       end
       ngx.print('<div class="span3"><div class="smallcard">', ui.createCardHeader(T"EasyMesh", path),
-        '<div class="content">', ui.createSimpleLight(state, label), '</div></div></div>')
+        '<div class="content">', ui.createSimpleLight(state, label),
+        '<p><a class="btn btn-small modal-link" data-toggle="modal" data-remote="',
+        path, '?setup=1" data-id="easy-mesh-configuration">', T"Initialize EasyMesh", '</a></p>',
+        '</div></div></div>')
     end
     return
 end
@@ -101,6 +104,11 @@ end
                         modal_link, nExt),
               '</p>'
             )
+          end
+          if session:hasAccess("/modals/easy-mesh-configuration.lp") then
+            ngx.print('<p><a class="btn btn-small modal-link" data-toggle="modal" ',
+              'data-remote="/modals/easy-mesh-configuration.lp?setup=1" ',
+              'data-id="easy-mesh-configuration">', T"Setup and role", '</a></p>')
           end
           ngx.print('\
         </div>\
