@@ -55,6 +55,7 @@ if mesh.is_supported() then
   end
   local agent, controller = value("uci.multiap.agent.enabled"), value("uci.multiap.controller.enabled")
   local role = controller == "1" and "controller" or (agent == "1" and "booster" or "off")
+  ngx.print(ui.createAlertBlock(T"EasyMesh is already initialized on this device. The initialize button only appears before the first initialization; here you can change role and bands.", {alert={class="alert alert-info"}}))
   ngx.print('<input type="hidden" name="setup_mode" value="role">')
   ngx.print(ui.createInputSelect(T"Role", "mesh_role", {{"off", T"Disabled"},
     {"controller", T"Controller and local agent"}, {"booster", T"Ethernet booster (agent only)"}}, role))

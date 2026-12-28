@@ -270,7 +270,7 @@ function M.current_bands(c)
   c = c or uci.cursor()
   local bands = {}
   c:foreach("multiap", "controller_credentials", function(s)
-    if s.fronthaul == "1" and s.state == "1" then
+    if s.backhaul ~= "1" and s.state == "1" then
       for token in (s.frequency_bands or ""):gmatch("[^,]+") do
         local band = band_of(token)
         if band then bands[band] = true end
@@ -293,7 +293,37 @@ function M.set_bands(selection, c, source)
   c = c or uci.cursor()
   source = source or c
   local profiles, split = main_profiles(source)
-  if not profiles then return nil, "Native network associations are required." end
+  if profiles then
+    for _, profile in ipairs(profiles) do
+      if c:get("multiap", profile.name) ~= "controller_credentials" then profiles = nil end
+    end
+  end
+  if not profiles then
+    -- Native setups may not record web.main associations; use credentials.
+    profiles = {}
+    local interfaces = {}
+    if source.foreach then
+      source:foreach("wireless", "wifi-iface", function(s)
+        local band = s.device and band_of(s.device)
+        if band and s.mode == "ap" and s.backhaul ~= "1" and not interfaces[band] then
+          interfaces[band] = s[".name"]
+        end
+      end)
+    end
+    c:foreach("multiap", "controller_credentials", function(s)
+      if s.backhaul ~= "1" and s.frequency_bands then
+        local radio = s.frequency_bands:match("^[^,]+")
+        if radio == "radio_5Gl" or radio == "radio_5Gu" then radio = "radio_5G" end
+        local band = band_of(radio)
+        if band then
+          profiles[#profiles + 1] = {name = s[".name"], radio = radio,
+            interface = interfaces[band]}
+        end
+      end
+    end)
+    if #profiles == 0 then return nil, "Native network associations are required." end
+    split = nil
+  end
   local selected = {}
   for _, profile in ipairs(profiles) do
     profile.selected = selection == "both" or band_of(profile.radio) == selection
@@ -320,10 +350,11 @@ function M.set_bands(selection, c, source)
       split == "1" and profile.selected
     local bands = band_class(profile.radio)
     if split == "0" and profile == profiles[1] then bands = table.concat(selected_radios, ",") end
+    assert(c:set("multiap", profile.name, "fronthaul", "1"))
     assert(c:set("multiap", profile.name, "frequency_bands", bands))
     assert(c:set("multiap", profile.name, "state", active and "1" or "0"))
     assert(c:set("multiap", profile.name, "operational_state", active and "1" or "0"))
-    if profile.selected then interfaces[#interfaces + 1] = profile.interface end
+    if profile.selected and profile.interface then interfaces[#interfaces + 1] = profile.interface end
   end
   for _, key in ipairs({"fronthaul_list", "home_list"}) do
     assert(c:set("multiap", "agent", key, table.concat(interfaces, ",")))

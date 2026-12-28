@@ -1,6 +1,8 @@
 
 # Unreleased
 
+- Fix Ethernet speed modal paths, put the EasyMesh band selector on the first EasyMesh tab, and make band selection work on native EasyMesh setups without web.main associations
+
 - Add an Ethernet speed card for all models: per-port link and configured speed with Auto/10/100/1000 Mbps and duplex selection, plus a visible EasyMesh setup/initialize button on the EasyMesh card
 
 - Add Italian and German translations for the DGA4331 Wi-Fi 6 and front LED cards, and place the Wi-Fi 6 card right after Wireless

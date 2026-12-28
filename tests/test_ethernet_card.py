@@ -51,7 +51,7 @@ package.preload["web.content_helper"] = function()
   return { convertResultToObject = function()
     return {
       {paramindex = "eth4", enable = "1", speed = "auto", duplex = "full", wan = "1"},
-      {paramindex = "eth0", enable = "1", speed = "100", duplex = "half", wan = ""},
+      {paramindex = "@eth0", enable = "1", speed = "100", duplex = "half", wan = ""},
     }
   end }
 end

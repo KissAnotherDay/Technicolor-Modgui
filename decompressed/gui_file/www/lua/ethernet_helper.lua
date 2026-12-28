@@ -18,7 +18,7 @@ function M.ports()
   end)
   if not ok or type(rows) ~= "table" then return ports end
   for _, row in ipairs(rows) do
-    local name = row.paramindex
+    local name = row.paramindex and row.paramindex:gsub("^@", "")
     if name and name ~= "" then
       ports[#ports + 1] = {
         name = name,

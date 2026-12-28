@@ -4676,3 +4676,6 @@ msgstr "EasyMesh initialisieren"
 
 msgid "Changing the speed renegotiates the link: the connection on that port drops briefly. A forced speed must match the device on the other side, otherwise the link may stay down."
 msgstr "Das Ändern der Geschwindigkeit verhandelt die Verbindung neu: Die Verbindung an diesem Port fällt kurz aus. Eine erzwungene Geschwindigkeit muss zum Gerät auf der anderen Seite passen, sonst kann die Verbindung unten bleiben."
+
+msgid "EasyMesh is already initialized on this device. The initialize button only appears before the first initialization; here you can change role and bands."
+msgstr "EasyMesh ist auf diesem Gerät bereits initialisiert. Die Schaltfläche zur Initialisierung erscheint nur vor der ersten Initialisierung; hier können Rolle und Bänder geändert werden."

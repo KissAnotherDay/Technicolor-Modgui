@@ -103,10 +103,12 @@ if mesh.handle_card_toggle() then return end
   local mapParams = {
     agentEnable = "uci.multiap.agent.enabled",
     controllerEnable = "uci.multiap.controller.enabled",
+    meshBands = "rpc.system.easymesh.bands",
   }
   local mapValid = {
     agentEnable = validateBoolean,
     controllerEnable = validateBoolean,
+    meshBands = getValidateInEnumSelect({{"both", "both"}, {"2g", "2g"}, {"5g", "5g"}, {"6g", "6g"}}),
   }
   if post_helper.getVariantValue(variantHelper, "controlSelectionEnabled") then
     mapParams.control_select = "rpc.multiap.X_000E50_ControllerSelection"
@@ -310,6 +312,9 @@ if mesh.handle_card_toggle() then return end
              html[#html + 1] = ui_helper.createSwitch(T"EasyMesh Agent", "easyMeshAgent", (params.agentEnable == "1" and "1" or "0"), nil, nil, (params.agentEnable == "1" and "agent" or nil))
           end
         end
+        html[#html + 1] = ui_helper.createInputSelect(T"EasyMesh bands", "meshBands",
+          {{"both", T"All bands"}, {"2g", "2.4GHz " .. T"only"}, {"5g", "5GHz " .. T"only"}},
+          params["meshBands"])
         ngx.print(html)
         html = {}
         if session:getrole() == "engineer" and credParamIndex and post_helper.getVariantValue(variantHelper, "backhaulConfig") and (params.agentEnable ~= "1" and params.controllerEnable ~= "1") then
