@@ -490,7 +490,7 @@ local async_exec = require("lasync").execute
 
 xdslctl_.set = {
 	DslFirmwareVersion = function(mapping, paramName, paramValue)
-		local command = '/usr/share/transformer/scripts/wrapper.sh "/usr/share/transformer/scripts/xdsl_firmware_utils.sh '..paramValue..'"'
+		local command = '/usr/share/transformer/scripts/wrapper.sh "sh /usr/share/transformer/scripts/xdsl_firmware_utils.sh '..paramValue..'"'
 		async_exec({[command] = true})
 	end
 }

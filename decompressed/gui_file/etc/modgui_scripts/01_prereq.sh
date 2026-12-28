@@ -2,6 +2,9 @@
 
 . /etc/init.d/rootdevice
 
+# Release archives may not preserve executable bits.
+chmod +x /etc/modgui_scripts/* /usr/share/transformer/scripts/* 2>/dev/null
+
 move_env_var() {
 	if [ ! -f /etc/config/modgui ]; then
 		subpart="gui app var"

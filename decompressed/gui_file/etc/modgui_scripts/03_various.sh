@@ -95,6 +95,7 @@ create_simbolic_utility() {
 		upgrade_utility=/usr/share/transformer/scripts/upgradegui
 		check_ver=/usr/share/transformer/scripts/checkver
 		if [ -f $upgrade_utility ]; then
+			chmod +x $upgrade_utility $check_ver
 			ln -s $upgrade_utility /usr/sbin/upgradegui
 			ln -s $check_ver /usr/sbin/checkver
 		fi
@@ -124,7 +125,7 @@ checkver_cron() {
 		if [ ! -f /etc/crontabs/root ] || ! grep -q "checkver" /etc/crontabs/root; then
 			rand_h=$(awk -v min=1 -v max=6 'BEGIN{srand(); print int(min+rand()*(max-min+1))}')
 			rand_m=$(awk -v min=1 -v max=59 'BEGIN{srand(); print int(min+rand()*(max-min+1))}')
-			echo "$rand_m $rand_h * * * /usr/share/transformer/scripts/checkver >/dev/null 2>&1" >> /etc/crontabs/root
+			echo "$rand_m $rand_h * * * sh /usr/share/transformer/scripts/checkver >/dev/null 2>&1" >> /etc/crontabs/root
 			/etc/init.d/cron restart
 		fi
 	fi

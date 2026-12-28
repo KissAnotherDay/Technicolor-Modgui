@@ -158,8 +158,8 @@ local commands_helper = {
   resetconfig = "/usr/share/transformer/scripts/resetUtility.sh --removeConfig",
   resetcwmp = "/usr/share/transformer/scripts/resetUtility.sh --resetCWMP",
   checkver = '/usr/share/transformer/scripts/wrapper.sh "/usr/share/transformer/scripts/checkver"',
-  resetDslDriver = '/usr/share/transformer/scripts/wrapper.sh "/usr/share/transformer/scripts/xdsl_firmware_utils.sh clean"',
-  upgradegui = 'start-stop-daemon -S -b -x /usr/share/transformer/scripts/wrapper.sh "/usr/share/transformer/scripts/upgradegui GuiRequest"',
+  resetDslDriver = '/usr/share/transformer/scripts/wrapper.sh "sh /usr/share/transformer/scripts/xdsl_firmware_utils.sh clean"',
+  upgradegui = 'start-stop-daemon -S -b -x /usr/share/transformer/scripts/wrapper.sh "sh /usr/share/transformer/scripts/upgradegui GuiRequest"',
   genSysupgradeBackup = function(filename)
     return '/usr/share/transformer/scripts/wrapper.sh "sysupgrade -b /tmp/' .. filename .. '"'
   end,

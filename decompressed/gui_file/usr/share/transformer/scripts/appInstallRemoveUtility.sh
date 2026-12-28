@@ -237,7 +237,7 @@ install_from_github() (
 
   if [ "$3" = "specificapp" ]; then
     if [ ! -f "/tmp/$2.tar.bz2" ]; then
-      /usr/share/transformer/scripts/checkver DownloadInstalled "$2.tar.bz2" "/tmp/$2.tar.bz2" || return 1
+      sh /usr/share/transformer/scripts/checkver DownloadInstalled "$2.tar.bz2" "/tmp/$2.tar.bz2" || return 1
     fi
     if [ ! -f "/tmp/$2.tar.bz2" ]; then
       echo "Error installing App: Cannot find/download  $2.tar.bz2"
@@ -375,7 +375,7 @@ app_transmission() {
 app_telstra() {
   install() {
     require_free_space 4096 /www || return 1
-    /usr/share/transformer/scripts/checkver DownloadInstalled telstra_gui.tar.bz2 /tmp/telstra_gui.tar.bz2 || return 1
+    sh /usr/share/transformer/scripts/checkver DownloadInstalled telstra_gui.tar.bz2 /tmp/telstra_gui.tar.bz2 || return 1
     extract_bzip_archive /tmp/telstra_gui.tar.bz2 / || return 1
     rm /tmp/telstra_gui.tar.bz2
     /etc/init.d/nginx restart

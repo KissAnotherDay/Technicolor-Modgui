@@ -355,7 +355,7 @@ create_gui_type() {
 }
 
 add_new_web_rule() {
-  /usr/share/transformer/scripts/unlock_and_refresh_web_config.lua
+  lua /usr/share/transformer/scripts/unlock_and_refresh_web_config.lua
 }
 
 check_relay_dhcp() {
@@ -628,7 +628,7 @@ cumulative_check_gui() {
         move_gui_to_root
       elif ping -q -c 1 -W 1 8.8.8.8 >/dev/null 2>&1; then
         logecho "Downloading stable..."
-        if /usr/share/transformer/scripts/checkver DownloadStable /tmp/GUI.tar.bz2; then
+        if sh /usr/share/transformer/scripts/checkver DownloadStable /tmp/GUI.tar.bz2; then
           move_gui_to_root
         else
           logecho "Cannot download a verified recovery GUI."
