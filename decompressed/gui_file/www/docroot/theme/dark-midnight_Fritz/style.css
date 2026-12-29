@@ -1166,3 +1166,9 @@ textarea:focus, input[type="text"]:focus, input[type="password"]:focus, input[ty
 		background-color: unset;
 	}				  
 }
+
+/* Compatibility with grouped devices, Ethernet card and device map */
+.hostmaptable tr.grey td { background-color: transparent !important; color: inherit !important; }
+.dev-counters, .dev-columns, .dev-group, .eth-list, .eth-row { color: inherit; }
+.dev-item summary, .dev-details td, .dev-details th { color: inherit; }
+.modal-body table, .modal-body .table td, .modal-body .table th { color: inherit; }

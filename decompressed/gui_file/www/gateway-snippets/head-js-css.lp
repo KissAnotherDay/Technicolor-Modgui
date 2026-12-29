@@ -59,10 +59,10 @@ if cui.wallpaper and cui.wallpaper ~= "" then
 			if n < min then n = min elseif n > max then n = max end
 			return n
 		end
-		local url = tostring(cui.wallpaper):gsub('[%s"'%(%)<>]', "")
+		local url = tostring(cui.wallpaper):gsub("[%s\"'%(%)<>]", "")
 		local size = cui.wallpaper_size == "contain" and "contain" or "cover"
 		ngx.print(string.format(
-			'<style>body::before{content:"";position:fixed;inset:0;z-index:-1;'
+			'<style>body{background:transparent!important}body::before{content:"";position:fixed;inset:0;z-index:-1;'
 			.. 'background:url("%s") center/%s no-repeat;'
 			.. 'filter:blur(%dpx) brightness(%d%%);opacity:%d%%;transform:scale(1.05)}</style>',
 			url, size, num(cui.wallpaper_blur, 8, 0, 40),

@@ -374,3 +374,8 @@ text-decoration: none;
     margin: 0 8px 0 0;
     white-space: nowrap; /* Evita che il testo di un singolo bottone si spezzi in due righe */
 }
+/* Compatibility with grouped devices, Ethernet card and device map */
+.hostmaptable tr.grey td { background-color: transparent !important; color: inherit !important; }
+.dev-counters, .dev-columns, .dev-group, .eth-list, .eth-row { color: inherit; }
+.dev-item summary, .dev-details td, .dev-details th { color: inherit; }
+.modal-body table, .modal-body .table td, .modal-body .table th { color: inherit; }
