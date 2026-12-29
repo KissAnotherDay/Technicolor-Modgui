@@ -63,14 +63,6 @@ local devices_columns = {
     attr = { input = { class="span1" } },
   },
   {--[4]
-    header = T"IPv6",
-    name = "ipv6",
-    param = "IPv6",
-    type = "text",
-    readonly = true,
-    attr = { input = { class="span1" } },
-  },
-  {--[5]
     header = T"MAC address",
     name = "macaddress",
     param = "MACAddress",
@@ -79,7 +71,7 @@ local devices_columns = {
     attr = { input = { class="span1" } },
     additional_class = 'data-type="mac"',
   },
-  {--[6]
+  {--[5]
     header = T"InterfaceType",
     name = "interfacetype",
     param = "InterfaceType",
@@ -87,13 +79,21 @@ local devices_columns = {
     readonly = true,
     attr = { input = { class="span1" } },
   },
+  {--[6]
+    header = T"Speed",
+    name = "speed",
+    param = "Speed",
+    type = "text",
+    readonly = true,
+    attr = { input = { class="span1" } },
+  },
   {--[7]
-    header = T"Priority",
-    name = "priority",
-    param = "Priority",
-    type = "select",
-	values = priorityvalues,
-    attr = { select = { class="span2" } },
+    header = T"Signal",
+    name = "signal",
+    param = "Signal",
+    type = "text",
+    readonly = true,
+    attr = { input = { class="span1" } },
   },
   {--[8]
     header = T"Connection Time",
@@ -104,14 +104,6 @@ local devices_columns = {
     attr = { input = { class="span1" } },
   },
   {--[9]
-    header = T"Lease time",
-    name = "dhcpLeaseTime",
-    param = "DhcpLeaseTime",
-    type = "text",
-    readonly = true,
-    attr = { input = { class="span1" } },
-  },
-  {--[10]
     header = T"Device Type",
     name = "devicetype",
     param = "DeviceType",
@@ -119,7 +111,7 @@ local devices_columns = {
     values = devicetypes,
     attr = { select = { class="span2" } },
   },
-  {--[11]
+  {--[10]
     header = T"SSID",
     name = "ssid",
     param = "SSID",
@@ -149,6 +141,36 @@ local devices_options = {
 }
 
 
+-- Wi-Fi station details by MAC: signal and standard.
+local station_info = {}
+do
+  local function plain(value)
+    if string.untaint then value = string.untaint(value) end
+    return type(value) == "string" and value or ""
+  end
+  local function rows(path)
+    local ok, result = pcall(proxy.get, path)
+    if not ok or type(result) ~= "table" then return {} end
+    local ok2, converted = pcall(content_helper.convertResultToObject, path, result)
+    return ok2 and type(converted) == "table" and converted or {}
+  end
+  for _, ap in ipairs(rows("rpc.wireless.ap.")) do
+    local ap_name = plain(ap.paramindex):match("@([^%.]+)")
+    if ap_name then
+      for _, station in ipairs(rows("rpc.wireless.ap.@" .. ap_name .. ".station.")) do
+        local mac = plain(station.paramindex):match("@([^%.]+)")
+        if mac and plain(station.rssi) ~= "" and plain(station.rssi) ~= "0" then
+          local caps = (plain(station.capabilities) .. " " .. plain(station.flags)):lower()
+          local standard = caps:find("11ax", 1, true) and "ax"
+            or caps:find("11ac", 1, true) and "ac"
+            or caps:find("11n", 1, true) and "n" or ""
+          station_info[mac:lower()] = {rssi = plain(station.rssi), standard = standard}
+        end
+      end
+    end
+  end
+end
+
 --Construct the device type based on value of L2Interface
 local devices_filter = function(data)
   --Display only the IP Address of physically connected devices
@@ -173,7 +195,14 @@ local devices_filter = function(data)
     data["InterfaceType"] = "MoCA"
   end
 
-  -- data["MACAddress"] = data["MACAddress"].."<br><div data-type='vendor'></div>"
+  local speed = tonumber(data["Speed"])
+  data["Speed"] = speed and speed > 0 and format("%s Mbps", speed) or "-"
+  local info = data["MACAddress"] and station_info[tostring(data["MACAddress"]):lower()]
+  if info then
+    data["Signal"] = info.rssi .. " dBm" .. (info.standard ~= "" and (" · " .. info.standard) or "")
+  else
+    data["Signal"] = "-"
+  end
 
   return true
 end
@@ -184,16 +213,13 @@ for k, v in pairs (devices_data) do
    devices_data[k][1] = format("%s",v[1])
    devices_data[k][5] = format("%s",v[5])
 
-    local connected, lease = tonumber(v[8]), tonumber(v[9])
-    v[8], v[9] = "-", "-"
+    local connected = tonumber(v[8])
+    v[8] = "-"
 
     if v[1] == "1" and connected then
       local elapsed = os.time() - connected
       -- secondsToTime returns nil on negative values (router clock not synced yet)
       v[8] = post_helper.secondsToTime(elapsed) or "-"
-      if lease then
-        v[9] = post_helper.secondsToTime(lease - elapsed % lease) or T"Infinite"
-      end
     end
 end
 
@@ -214,12 +240,80 @@ end
 \
     <fieldset>\
       <legend>');  ngx.print( T"Devices" ); ngx.print('</legend>\
-      ');  ngx.print( ui_helper.createTable(devices_columns, devices_data, devices_options, nil, devices_helpmsg) ); ngx.print('\
+      ');        local function esc(value)
+        return tostring(value or ""):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"):gsub('"', "&quot;")
+      end
+      local groups = {wifi24 = {}, wifi5 = {}, ethernet = {}, other = {}}
+      for _, row in ipairs(devices_data) do
+        local interface = tostring(row[5] or "")
+        local group = interface:find("2.4GHz", 1, true) and groups.wifi24
+          or interface:find("5GHz", 1, true) and groups.wifi5
+          or interface:find("Ethernet", 1, true) and groups.ethernet or groups.other
+        group[#group + 1] = row
+      end
+      local wifi_count = #groups.wifi24 + #groups.wifi5
+      local function device_html(row)
+        local online = tostring(row[1]) == "1"
+        local details = {}
+        local function detail(label, value)
+          if value and tostring(value) ~= "" and tostring(value) ~= "-" then
+            details[#details + 1] = string.format('<div class="dev-detail"><span>%s</span><span class="dev-value">%s</span></div>', esc(label), esc(value))
+          end
+        end
+        detail("IPv4", row[3]); detail("MAC", row[4]); detail(T"InterfaceType", row[5])
+        detail(T"Speed", row[6]); detail(T"Signal", row[7]); detail(T"Connection Time", row[8])
+        detail(T"Device Type", row[9]); detail("SSID", row[10])
+        return string.format(
+          '<details class="dev-item%s"><summary>%s<span class="dev-name">%s</span><span class="dev-ip">%s</span></summary><div class="dev-details">%s</div></details>',
+          online and "" or " dev-offline", ui_helper.createSimpleLight(online and "1" or "0", ""),
+          esc(row[2]), esc(row[3]), table.concat(details))
+      end
+      local function group_html(title, icon, rows)
+        local items = {}
+        for _, row in ipairs(rows) do items[#items + 1] = device_html(row) end
+        if #items == 0 then items[1] = '<div class="dev-empty">-</div>' end
+        return string.format('<div class="dev-group"><div class="dev-group-title"><i class="%s"></i> %s</div>%s</div>',
+          icon, esc(title), table.concat(items))
+      end
+      ngx.print([[
+<style>
+.dev-summary{display:flex;gap:24px;justify-content:space-around;text-align:center;margin:10px 0 22px}
+.dev-count{font-size:42px;line-height:1;color:#1f7ae0}
+.dev-count-label{font-size:20px;color:#1f7ae0;margin-top:6px}
+.dev-columns{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+@media(max-width:900px){.dev-columns{grid-template-columns:1fr}}
+.dev-group-title{font-size:17px;color:#1f7ae0;border-bottom:2px solid rgba(127,127,127,.45);padding:8px 2px;margin-bottom:4px}
+.dev-item{border-bottom:1px solid rgba(127,127,127,.25)}
+.dev-item summary{display:flex;align-items:center;gap:9px;padding:11px 2px;cursor:pointer;list-style:none}
+.dev-item summary::-webkit-details-marker{display:none}
+.dev-item summary:after{content:"▾";margin-left:auto;opacity:.6}
+.dev-item[open] summary:after{content:"▴"}
+.dev-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dev-ip{opacity:.55;font-size:12px}
+.dev-offline{opacity:.45}
+.dev-details{padding:2px 2px 12px 20px}
+.dev-detail{display:flex;justify-content:space-between;gap:14px;padding:3px 0;font-size:13px}
+.dev-detail span{opacity:.6}.dev-empty{padding:11px 2px;opacity:.45}
+</style>
+]])
+      ngx.print(string.format(
+        '<div class="dev-summary"><div><div class="dev-count">%d</div><div class="dev-count-label"><i class="fa fa-wifi"></i> WiFi</div></div>'
+        .. '<div><div class="dev-count">%d</div><div class="dev-count-label"><i class="fa fa-sitemap"></i> %s</div></div>'
+        .. '</div>',
+        wifi_count, #groups.ethernet, esc(T"Network")))
+      ngx.print('<div class="dev-columns"><div>')
+      ngx.print(group_html("WiFi-2.4GHz", "fa fa-wifi", groups.wifi24))
+      ngx.print(group_html("WiFi-5GHz", "fa fa-wifi", groups.wifi5))
+      ngx.print('</div><div>')
+      ngx.print(group_html(T"Ethernet Ports", "fa fa-sitemap", groups.ethernet))
+      if #groups.other > 0 then ngx.print(group_html(T"Other", "fa fa-question-circle", groups.other)) end
+      ngx.print('</div></div>'); ngx.print('\
     </fieldset>\
   </form>\
 </div>\
 <script>\
 $(document).ready(function () {\
+  });\
   // The router has a single web worker and each vendor lookup blocks it:\
   // ask one MAC at a time, and remember the answers\
   var cache = window.deviceVendorCache = window.deviceVendorCache || {};\

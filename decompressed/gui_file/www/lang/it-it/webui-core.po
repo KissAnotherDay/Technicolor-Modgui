@@ -5035,3 +5035,6 @@ msgstr "Cambiare la velocità rinegozia il collegamento: la connessione su quell
 
 msgid "Configured"
 msgstr "Configurata"
+
+msgid "Signal"
+msgstr "Segnale"

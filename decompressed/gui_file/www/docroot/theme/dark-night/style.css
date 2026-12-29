@@ -346,7 +346,7 @@ legend {
 }
 
 .hostmaptable tr.grey td {
-  background-color:black !important;
+  background-color:var(--surface, #1a1a1a) !important;
 }
 
 /* Legend sticky */
