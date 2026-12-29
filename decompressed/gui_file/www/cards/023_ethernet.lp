@@ -44,11 +44,14 @@ if #ports > 0 then
   </div>
 </div>
 <script>
-setInterval(function() {
-  $.get("/ajax/ethernet.lua", function(rows) {
-    if (rows) $("#ethernet-ports").html(rows);
-  });
-}, 5000);
+$(document).ready(function() {
+  function refreshEthernet() {
+    $.get("/ajax/ethernet.lua", function(rows) {
+      if (rows) $("#ethernet-ports").html(rows);
+    });
+  }
+  setInterval(refreshEthernet, 5000);
+});
 </script>
   ]])
 end

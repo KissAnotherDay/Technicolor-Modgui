@@ -1,7 +1,7 @@
 --pretranslated: do not change this file
 
 -- Enable localization
-gettext.textdomain('webui-core')
+gettext.textdomain('webui-qos')
 
 local format = string.format
 
