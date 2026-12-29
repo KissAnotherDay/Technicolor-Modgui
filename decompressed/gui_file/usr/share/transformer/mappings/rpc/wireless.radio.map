@@ -345,6 +345,13 @@ local set = function(mapping, param, value, key)
 		uci_helper.commit({config = "wireless"})
 		require("modgui").execute("/etc/init.d/hostapd restart")
 	end
+	if param == "requested_channel" then
+		-- Fixed channel: stop ACS monitoring/rescan from moving the radio
+		wirelessBinding.option = "acs_monitor_action"
+		uci_helper.set_on_uci(wirelessBinding, value == "auto" and "policy" or "none", commitapply)
+		wirelessBinding.option = "acs_rescan_period"
+		uci_helper.set_on_uci(wirelessBinding, value == "auto" and "86400" or "0", commitapply)
+	end
 	if param == "requested_channel_width" and value == "auto" then
 		commitapply:newset("ACSRescan." .. key)
 	end

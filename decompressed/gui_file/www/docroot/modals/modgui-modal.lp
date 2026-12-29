@@ -517,11 +517,6 @@ local mapParams = {
         gui_alwaysadvanced = "uci.web.uiconfig.@uidefault.alwaysadvanced",
         gui_forcehttps = "uci.web.sessionmgr.@default.force_https",
         gui_animation = "uci.modgui.gui.gui_animation",
-        wallpaper = "uci.modgui.gui.wallpaper",
-        wallpaper_blur = "uci.modgui.gui.wallpaper_blur",
-        wallpaper_brightness = "uci.modgui.gui.wallpaper_brightness",
-        wallpaper_opacity = "uci.modgui.gui.wallpaper_opacity",
-        wallpaper_size = "uci.modgui.gui.wallpaper_size",
         disable_cwmp_update = "uci.modgui.var.disable_cwmp_update",
         modem_serial = "uci.env.var.serial",
         fwversion_override = "uci.versioncusto.override.fwversion_override",
@@ -542,11 +537,6 @@ local mapValid = {
                 return ok, reason and T(reason)
         end,
         gui_animation = vB,
-        wallpaper = gOV(post_helper.validateNonEmptyString),
-        wallpaper_blur = gOV(post_helper.validateNonEmptyString),
-        wallpaper_brightness = gOV(post_helper.validateNonEmptyString),
-        wallpaper_opacity = gOV(post_helper.validateNonEmptyString),
-        wallpaper_size = post_helper.getValidateInEnumSelect({{"cover", "cover"}, {"contain", "contain"}}),
         disable_cwmp_update = vB,
         modem_serial = post_helper.validateNonEmptyString,
         fwversion_override = gOV(post_helper.validateNonEmptyString),
@@ -729,13 +719,6 @@ html[#html + 1] = ui_helper.createSwitch(T"Force HTTPS to access the GUI", "gui_
         modgui_settings.gui_forcehttps, https_attributes, not https_available and T(https_reason) or helpmsg.gui_forcehttps)
 html[#html + 1] = ui_helper.createSwitch(T"Always show advanced options", "gui_alwaysadvanced", modgui_settings["gui_alwaysadvanced"])
 html[#html + 1] = ui_helper.createSwitch(T"GUI animations", "gui_animation", modgui_settings["gui_animation"])
-html[#html + 1] = '<legend>' .. T"Custom wallpaper" .. '</legend>'
-html[#html + 1] = ui_helper.createInputText(T"Wallpaper URL", "wallpaper", modgui_settings["wallpaper"] or "")
-html[#html + 1] = ui_helper.createInputText(T"Wallpaper blur (px)", "wallpaper_blur", modgui_settings["wallpaper_blur"] or "8")
-html[#html + 1] = ui_helper.createInputText(T"Wallpaper brightness (%)", "wallpaper_brightness", modgui_settings["wallpaper_brightness"] or "55")
-html[#html + 1] = ui_helper.createInputText(T"Wallpaper opacity (%)", "wallpaper_opacity", modgui_settings["wallpaper_opacity"] or "100")
-html[#html + 1] = ui_helper.createInputSelect(T"Wallpaper size", "wallpaper_size",
-        {{"cover", T"Cover"}, {"contain", T"Contain"}}, modgui_settings["wallpaper_size"] or "cover")
 html[#html + 1] = '</form>'
 
 local card_titles = {

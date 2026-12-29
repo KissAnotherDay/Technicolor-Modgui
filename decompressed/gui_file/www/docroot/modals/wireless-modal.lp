@@ -160,8 +160,11 @@ end
 
 if ngx.req.get_method() == "POST" and  ngx.req.get_post_args().action =="rescan" then
    local cradio = ngx.req.get_post_args().curradio
-   local rescan_val = format ('rpc.wireless.radio.@%s.acs.rescan', cradio)
-   proxy.set(rescan_val, "1")
+   -- ACS rescan also picks a new channel, so only trigger it in auto mode
+   local channel = proxy.get("uci.wireless.@" .. cradio .. ".channel")
+   if channel and channel[1] and channel[1].value == "auto" then
+     proxy.set(format ('rpc.wireless.radio.@%s.acs.rescan', cradio), "1")
+   end
    startDriverScan(ngx.req.get_post_args().iface)
    getAcsData(cradio, true, ngx.req.get_post_args().iface)
 elseif getWifiAnalyzer and getargs.getAcsData then

@@ -10,11 +10,6 @@ local cui = {
 	gui_skin = "uci.modgui.gui.gui_skin",
 	gui_version = "rpc.system.modgui.gui_version",
 	gui_animation = "uci.modgui.gui.gui_animation",
-	wallpaper = "uci.modgui.gui.wallpaper",
-	wallpaper_blur = "uci.modgui.gui.wallpaper_blur",
-	wallpaper_brightness = "uci.modgui.gui.wallpaper_brightness",
-	wallpaper_opacity = "uci.modgui.gui.wallpaper_opacity",
-	wallpaper_size = "uci.modgui.gui.wallpaper_size",
 }
 content_helper.getExactContent(cui)
 
@@ -52,21 +47,6 @@ ngx.print('\
 	local script_file_presence = content_helper.fileExists(string.format("/www/docroot/theme/%s/script.js",cui.gui_skin))
 	if script_file_presence then
 		ngx.print('<script src="/theme/');  ngx.print( cui.gui_skin ); ngx.print('/script.js?version='); ngx.print(cui.gui_version); ngx.print('"></script>');
-	end
-if cui.wallpaper and cui.wallpaper ~= "" then
-		local function num(value, default, min, max)
-			local n = tonumber(value) or default
-			if n < min then n = min elseif n > max then n = max end
-			return n
-		end
-		local url = tostring(cui.wallpaper):gsub("[%s\"'%(%)<>]", "")
-		local size = cui.wallpaper_size == "contain" and "contain" or "cover"
-		ngx.print(string.format(
-			'<style>body{background:transparent!important}body::before{content:"";position:fixed;inset:0;z-index:-1;'
-			.. 'background:url("%s") center/%s no-repeat;'
-			.. 'filter:blur(%dpx) brightness(%d%%);opacity:%d%%;transform:scale(1.05)}</style>',
-			url, size, num(cui.wallpaper_blur, 8, 0, 40),
-			num(cui.wallpaper_brightness, 55, 10, 150), num(cui.wallpaper_opacity, 100, 10, 100)))
 	end
 ngx.print('\
   </head>\

@@ -1,8 +1,9 @@
 
 # Unreleased
 
+- Fixed Wi-Fi channel now disables ACS monitoring and periodic rescan
+- Wi-Fi analyzer rescan no longer triggers ACS channel selection on a fixed channel
 - Fix grouped devices, Ethernet card and device map colors on all themes except Dark Night
-- Add custom wallpaper settings (URL, blur, brightness, opacity, size) under GUI Skin
 - Move Wi-Fi 6 data into the Wireless modal (ax devices only) and remove its card; show all Ethernet ports in the card; add Italian DNS translations; save device edits in place; slow Internet card polling to 1s
 - Ethernet card uses the standard status light; footer keeps only the Esposito fork credit; Modem card shows CPU usage percent; on DGA4331 disable unused mobiled/opticald/lxc/mmpbxd services once
 - Ship clear_cache (cron every 2 hours) and fastfetch with shell aliases; fix Ethernet card layout with a status dot and untainted values
