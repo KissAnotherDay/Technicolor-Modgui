@@ -15,7 +15,7 @@ if #ports > 0 then
     modalPath = "/modals/ethernet-speed-modal.lp"
   end
   local html = {}
-  html[#html + 1] = '<style>.eth-list{max-height:100%;overflow-y:auto}.eth-row{display:flex;justify-content:space-between;gap:6px;padding:1px 0;white-space:nowrap;font-size:11px}.eth-dim{opacity:.75}</style>'
+  html[#html + 1] = '<style>.eth-list{max-height:100%;overflow-y:auto;overflow-x:hidden;padding-left:4px}.eth-row{display:flex;justify-content:space-between;gap:6px;min-width:0;padding:1px 0;white-space:nowrap;font-size:11px}.eth-dim{opacity:.75}</style>'
   for _, port in ipairs(ports) do
     local number = port.name:match("^eth(%d+)$")
     local label = number and (T"Port" .. " " .. (tonumber(number) + 1)) or port.name

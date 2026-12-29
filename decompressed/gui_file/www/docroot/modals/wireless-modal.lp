@@ -1413,7 +1413,7 @@ if getargs.wifi6 == "1" then
     if string.untaint then value = string.untaint(value) end
     return tostring(value or ""):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
   end
-  ngx.print("<fieldset style=\"min-width:0\"><legend>", T"Wi-Fi 6", "</legend>")
+  ngx.print("<fieldset style=\"min-width:0;margin-left:10px\"><legend>", T"Wi-Fi 6", "</legend>")
   for _, radio in ipairs(radios) do
     if radio.ax_supported then
       local band = radio.supported_frequency_bands ~= "" and radio.supported_frequency_bands or radio.name
@@ -1435,7 +1435,7 @@ if getargs.wifi6 == "1" then
       row6(T"Traffic TX / RX", (wifi6_helper.format_bytes(radio.stats.tx_bytes) or "-") ..
         " / " .. (wifi6_helper.format_bytes(radio.stats.rx_bytes) or "-"))
       if radio.error_pct then row6(T"Errors and discards", string.format("%.2f%%", radio.error_pct)) end
-      ngx.print('<table class="table table-striped" style="width:100%;table-layout:fixed;word-break:break-word"><tbody>', table.concat(rows), "</tbody></table>")
+      ngx.print('<table class="table table-striped" style="width:100%;max-width:100%;table-layout:fixed;word-break:break-word;overflow:hidden"><tbody>', table.concat(rows), "</tbody></table>")
     end
   end
   ngx.print(string.format("<p>%s: %d (ax %d · ac %d · n %d)</p></fieldset>",
