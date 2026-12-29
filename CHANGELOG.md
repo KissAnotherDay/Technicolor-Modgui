@@ -1,6 +1,7 @@
 
 # Unreleased
 
+- Wi-Fi analyzer scans every channel passively, so neighbouring networks on other channels show up
 - Fixed Wi-Fi channel now disables ACS monitoring and periodic rescan
 - Wi-Fi analyzer rescan no longer triggers ACS channel selection on a fixed channel
 - Fix grouped devices, Ethernet card and device map colors on all themes except Dark Night

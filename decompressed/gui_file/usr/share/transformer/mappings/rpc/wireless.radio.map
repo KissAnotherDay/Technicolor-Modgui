@@ -348,7 +348,12 @@ local set = function(mapping, param, value, key)
 	if param == "requested_channel" then
 		-- Fixed channel: stop ACS monitoring/rescan from moving the radio
 		wirelessBinding.option = "acs_monitor_action"
-		uci_helper.set_on_uci(wirelessBinding, value == "auto" and "policy" or "none", commitapply)
+		if value == "auto" then
+			uci_helper.set_on_uci(wirelessBinding, "policy", commitapply)
+		else
+			-- hostapd only accepts "policy": remove the option to disable monitoring
+			uci_helper.delete_on_uci(wirelessBinding, commitapply)
+		end
 		wirelessBinding.option = "acs_rescan_period"
 		uci_helper.set_on_uci(wirelessBinding, value == "auto" and "86400" or "0", commitapply)
 	end
