@@ -451,7 +451,7 @@ var modgui = modgui || {};
             var latest = resourceSamples[resourceSamples.length - 1];
             if (!latest) return;
             var device = latest[interfaceField];
-            element("resource-cpu").textContent = reading(latest.cpu, percentage);
+            var cpuElement = element("resource-cpu"); if (cpuElement) cpuElement.textContent = reading(latest.cpu, percentage);
             $(element("traffic-unavailable")).toggleClass("hide", !!device);
             $(element("wan-chart-frame")).toggleClass("hide", !device);
             if (device && device !== renderedDevice) traffic.resize();

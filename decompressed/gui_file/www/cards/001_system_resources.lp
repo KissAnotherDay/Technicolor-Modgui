@@ -54,7 +54,7 @@ ngx.print([[
             <div class="resources-caption">
               <span>
                 <span style="border-bottom:2px solid #ad68bd">RAM</span>
-                <span style="border-bottom:2px solid #3487c9">CPU <strong data-resource="resource-cpu">–</strong></span>
+                <span style="border-bottom:2px solid #3487c9">CPU</span>
               </span>
             </div>
             <div class="resources-plot">
