@@ -143,6 +143,7 @@ local devices_options = {
 
 -- Wi-Fi station details by MAC: signal and standard.
 local station_info = {}
+local host_info = {}
 do
   local function plain(value)
     if string.untaint then value = string.untaint(value) end
@@ -153,6 +154,14 @@ do
     if not ok or type(result) ~= "table" then return {} end
     local ok2, converted = pcall(content_helper.convertResultToObject, path, result)
     return ok2 and type(converted) == "table" and converted or {}
+  end
+  for _, host in ipairs(rows("rpc.hosts.host.")) do
+    if plain(host.MACAddress) ~= "" then
+      host_info[plain(host.MACAddress):lower()] = {
+        name = plain(host.FriendlyName), priority = plain(host.Priority),
+        type = plain(host.DeviceType),
+      }
+    end
   end
   for _, ap in ipairs(rows("rpc.wireless.ap.")) do
     local ap_name = plain(ap.paramindex):match("@([^%.]+)")
@@ -205,6 +214,36 @@ local devices_filter = function(data)
   end
 
   return true
+end
+
+if ngx.req.get_method() == "POST" then
+  local args = ngx.req.get_post_args()
+  if args.action == "editdevice" and args.mac then
+    local function plain(value)
+      if string.untaint then value = string.untaint(value) end
+      return type(value) == "string" and value or ""
+    end
+    local hosts = proxy.get("rpc.hosts.host.")
+    hosts = content_helper.convertResultToObject("rpc.hosts.host.", hosts)
+    for _, host in ipairs(hosts or {}) do
+      if plain(host.MACAddress):lower() == plain(args.mac):lower() then
+        local base = "rpc.hosts.host." .. plain(host.paramindex) .. "."
+        if args.hostname and device_valid.FriendlyName(plain(args.hostname)) then
+          proxy.set(base .. "FriendlyName", plain(args.hostname))
+        end
+        if args.priority == "0" or args.priority == "1" then
+          proxy.set(base .. "Priority", args.priority)
+        end
+        if args.devicetype and device_valid.DeviceType(plain(args.devicetype)) then
+          proxy.set(base .. "DeviceType", plain(args.devicetype))
+        end
+        break
+      end
+    end
+    ngx.header.content_type = "text/plain"
+    ngx.print("ok")
+    ngx.exit(ngx.HTTP_OK)
+  end
 end
 
 local devices_data, devices_helpmsg = post_helper.handleTableQuery(devices_columns, devices_options, devices_filter , nil, device_valid)
@@ -262,12 +301,28 @@ end
           end
         end
         detail("IPv4", row[3]); detail("MAC", row[4]); detail(T"InterfaceType", row[5])
+        local host = host_info[tostring(row[4] or ""):lower()] or {}
+        local type_options = {}
+        for _, option in ipairs(devicetypes) do
+          type_options[#type_options + 1] = string.format('<option value="%s"%s>%s</option>',
+            esc(option[1]), host.type == option[1] and " selected" or "", esc(option[2]))
+        end
+        details[#details + 1] = string.format(
+          '<div class="dev-edit" data-mac="%s">'
+          .. '<div class="dev-detail"><span>%s</span><input type="text" class="dev-hostname" value="%s"></div>'
+          .. '<div class="dev-detail"><span>%s</span><select class="dev-priority"><option value="0"%s>%s</option><option value="1"%s>%s</option></select></div>'
+          .. '<div class="dev-detail"><span>%s</span><select class="dev-type">%s</select></div>'
+          .. '<button type="button" class="btn dev-save">%s</button></div>',
+          esc(row[4]), esc(T"Hostname"), esc(host.name ~= "" and host.name or row[2]),
+          esc(T"Priority"), host.priority ~= "1" and " selected" or "", esc(T"Normal"),
+          host.priority == "1" and " selected" or "", esc(T"Priority"),
+          esc(T"Device Type"), table.concat(type_options), esc(T"Save"))
         detail(T"Speed", row[6]); detail(T"Signal", row[7]); detail(T"Connection Time", row[8])
         detail(T"Device Type", row[9]); detail("SSID", row[10])
         return string.format(
-          '<details class="dev-item%s"><summary>%s<span class="dev-name">%s</span><span class="dev-ip">%s</span></summary><div class="dev-details">%s</div></details>',
+          '<details class="dev-item%s"><summary>%s<span class="dev-name">%s<span class="dev-vendor" data-mac="%s"></span></span><span class="dev-ip">%s</span><i class="fa fa-pencil dev-pencil"></i></summary><div class="dev-details">%s</div></details>',
           online and "" or " dev-offline", ui_helper.createSimpleLight(online and "1" or "0", ""),
-          esc(row[2]), esc(row[3]), table.concat(details))
+          esc(row[2]), esc(row[4]), esc(row[3]), table.concat(details))
       end
       local function group_html(title, icon, rows)
         local items = {}
@@ -292,6 +347,11 @@ end
 .dev-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dev-ip{opacity:.55;font-size:12px}
 .dev-offline{opacity:.45}
+.dev-pencil{opacity:.55;font-size:12px}
+.dev-vendor{display:block;opacity:.55;font-size:12px}
+.dev-edit{margin-top:8px}
+.dev-edit input,.dev-edit select{max-width:190px}
+.dev-save{margin-top:6px}
 .dev-details{padding:2px 2px 12px 20px}
 .dev-detail{display:flex;justify-content:space-between;gap:14px;padding:3px 0;font-size:13px}
 .dev-detail span{opacity:.6}.dev-empty{padding:11px 2px;opacity:.45}
@@ -314,6 +374,18 @@ end
 </div>\
 <script>\
 $(document).ready(function () {\
+  $(".dev-save").on("click", function () {\
+    var box = $(this).closest(".dev-edit");\
+    $.ajax({\
+      url: "/modals/device-modal.lp", method: "POST",\
+      data: { action: "editdevice", mac: box.data("mac"),\
+        hostname: box.find(".dev-hostname").val(),\
+        priority: box.find(".dev-priority").val(),\
+        devicetype: box.find(".dev-type").val(),\
+        CSRFtoken: $("meta[name=CSRFtoken]").attr("content") },\
+      success: function () { location.reload(); }\
+    });\
+  });\
   });\
   // The router has a single web worker and each vendor lookup blocks it:\
   // ask one MAC at a time, and remember the answers\
@@ -353,14 +425,10 @@ $(document).ready(function () {\
     });\
   }\
 \
-  $("td[data-type=mac]").each(function () {\
-    var mac = $.trim($(this).text());\
+  $(".dev-vendor").each(function () {\
+    var mac = $(this).data("mac");\
     if (!/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(mac)) return;\
-    var name = $(this).closest("tr").children("td").eq(1);\
-    if ($.trim(name.text()).indexOf("Unknown-") !== 0) name = $();\
-    var div = $("<div data-type=vendor></div>");\
-    $(this).append("<br>", div);\
-    var item = { mac: mac, div: div, name: name };\
+    var item = { mac: mac, div: $(this), name: $() };\
     // random/private MAC (typical of phones): there is no vendor to look up\
     if (/^.[26ae]/i.test(mac)) show(item, "Private MAC");\
     else queue.push(item);\
