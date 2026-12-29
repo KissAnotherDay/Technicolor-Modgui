@@ -11,7 +11,15 @@ local function get_value(path)
 end
 
 local ram = tonumber(get_value("sys.mem.RAMUsed")) or 0
-local cpu_usage = get_value("sys.proc.CPUUsage") or "0"
+-- Same CPU value the System resources card shows.
+local function cpu_percent()
+    local history = resources.history(ngx.time())
+    local samples = history and history.samples or {}
+    for i = #samples, 1, -1 do
+        if samples[i].cpu then return string.format("%.1f", samples[i].cpu) end
+    end
+end
+local cpu_usage = cpu_percent() or get_value("sys.proc.CurrentCPUUsage") or "0"
 local memory = resources.memory() or {}
 local internal, usb = resources.storage()
 local first_usb = usb[1]
@@ -24,7 +32,7 @@ local data = {
 	uptime = post_helper.secondsToTime(readfile("/proc/uptime","number",floor)),
 	connection = readfile("/proc/sys/net/netfilter/nf_conntrack_count"),
 	system_time = os.date("%d/%m/%Y %Hh:%Mm:%Ss",os.time()),
-	cpuload = readfile("/proc/loadavg","string"):sub(1,14),
+	cpuload = cpu_usage .. "%",
 	mem_total = resources.format_mib(memory.total),
 	mem_used = resources.format_mib(memory.used),
 	mem_free = resources.format_mib(memory.free),
