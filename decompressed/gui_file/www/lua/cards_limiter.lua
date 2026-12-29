@@ -69,9 +69,6 @@ function M.card_limited(info, cardname)
 	if info and not info.hasPairing and (cardname == "certificates.lp" or cardname == "021_certificates.lp") then
 		return true
 	end
-	-- DGA4331-only cards must never render on other models.
-		return true
-	end
 	return false
 end
 

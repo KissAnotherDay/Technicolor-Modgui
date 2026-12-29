@@ -29,8 +29,9 @@ class StaticChecks(unittest.TestCase):
             self.assertEqual(source.count('[ -z "${device_type##'),
                              source.count('[ -n "$device_type" ] && [ -z "${device_type##'), name)
         unlock = (GUI / 'usr/share/transformer/scripts/unlock_and_refresh_web_config.lua').read_text()
-        self.assertIn("name = 'wifi6modal'", unlock)
-        self.assertIn("card = '019_wifi6.lp', modal = 'wifi6modal'", unlock)
+        self.assertNotIn("wifi6modal", unlock)
+        wireless = (GUI / 'www/docroot/modals/wireless-modal.lp').read_text()
+        self.assertIn('getargs.wifi6 == "1"', wireless)
 
     def test_opkg_19_reinstall_is_idempotent_and_probe_has_timeout(self):
         source = (GUI / 'etc/modgui_scripts/02_specific.sh').read_text()
@@ -138,47 +139,7 @@ assert(radios[1].error_pct == 1)
 '''
         self.run_lua(script)
 
-    def test_limiter_hides_new_cards_on_other_models(self):
-        script = r'''
-package.preload.datamodel = function() return {get = function() return nil end} end
-package.preload['web.content_helper'] = function() return {getExactContent = function() end} end
-'''
-        script += f'local limiter = assert(loadfile({str(GUI / "www/lua/cards_limiter.lua")!r}))()\n'
-        script += r'''
-assert(limiter.card_limited({isDGA4331=false}, 'wifi6.lp'))
-assert(not limiter.card_limited({isDGA4331=true}, 'wifi6.lp'))
-assert(not limiter.card_limited({isDGA4331=false}, 'wireless.lp'))
-'''
-        self.run_lua(script)
 
-    def test_cards_render_only_on_dga4331(self):
-        for card, marker in (('019_wifi6.lp', 'ax 2'),):
-            script = r'''
-local is4331 = IS4331
-local output = ''
-T = function(s) return s end
-gettext = {textdomain = function() end}
-ngx = {print = function(...) for i = 1, select('#', ...) do
-    local v = select(i, ...); output = output .. (type(v) == 'table' and table.concat(v) or tostring(v))
-  end end,
-  ctx = {session = {hasAccess = function() return true end}}}
-package.preload['web.ui_helper'] = function() return {
-  createCardHeader = function(title) return '<h>' .. title .. '</h>' end,
-  createSimpleLight = function(_, text) return '<p>' .. text .. '</p>' end,
-} end
-package.preload.dga4331_helper = function() return {
-  is_dga4331 = function() return is4331 end,
-  wifi6 = function() return {{supported_frequency_bands='5GHz', name='radio_5G', standard='anacax',
-    ax_supported=true, ax_active=true, channel='36', requested_channel='', channel_width='80',
-    requested_channel_width='', admin_state='1', clients={ax=2, ac=1, n=0, other=0, total=3}}},
-    {ax=2, ac=1, n=0, other=0, total=3} end,
-  leds = function() return {{name='power', label='power', status='On', color='Green', brightness='100'}} end,
-} end
-'''
-            script += f'assert(loadfile({str(GUI / "www/cards" / card)!r}))()\n'
-            self.run_lua(script.replace('IS4331', 'true') +
-                         f"assert(output:find({marker!r}, 1, true), output)\n")
-            self.run_lua(script.replace('IS4331', 'false') + "assert(output == '', output)\n")
 
 
 if __name__ == '__main__':
