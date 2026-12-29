@@ -15,7 +15,6 @@ if #ports > 0 then
     modalPath = "/modals/ethernet-speed-modal.lp"
   end
   local html = {}
-  html[#html + 1] = '<style>.eth-list{max-height:100%;overflow-y:auto;overflow-x:hidden;padding-left:4px}.eth-row{display:flex;justify-content:space-between;gap:6px;min-width:0;padding:1px 0;white-space:nowrap;font-size:11px}.eth-dim{opacity:.75}</style>'
   for _, port in ipairs(ports) do
     local number = port.name:match("^eth(%d+)$")
     local label = number and (T"Port" .. " " .. (tonumber(number) + 1)) or port.name
@@ -37,6 +36,7 @@ if #ports > 0 then
     <div class="content card_bg" data-bg-text="&#xf0ec;">
       <div class="divtable">
   ]])
+  ngx.print('<style>.eth-list{max-height:100%;overflow-y:auto;overflow-x:hidden;padding-left:4px}.eth-row{display:flex;justify-content:space-between;gap:6px;min-width:0;padding:1px 0;white-space:nowrap;font-size:11px}.eth-dim{opacity:.75}</style>')
   ngx.print('<div class="eth-list" id="ethernet-ports">', html, '</div>')
   ngx.print([[
       </div>

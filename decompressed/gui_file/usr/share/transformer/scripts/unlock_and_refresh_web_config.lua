@@ -188,7 +188,6 @@ local card_check_rule = {
 	{ name = 'certificates_card', card = '021_certificates.lp', modal = 'certificateslists' },
 	{ name = 'wifiExtender_card', card = '020_wifiExtender.lp', modal = 'easyMeshConfiguration' },
 	{ name = 'ethernet_card', card = '023_ethernet.lp', modal = 'ethernetspeedmodal' },
-	{ name = 'speedservice_card', card = '016_speedservice.lp', modal = 'speedservicemodal' },
 }
 
 -- Preserve the visibility preference from the preview card.
