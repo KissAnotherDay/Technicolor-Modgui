@@ -5068,3 +5068,27 @@ msgstr "Dominio e interfaccia"
 
 msgid "Wi-Fi 6 Info"
 msgstr "Info Wi-Fi 6"
+
+msgid "Custom wallpaper"
+msgstr "Sfondo personalizzato"
+
+msgid "Wallpaper URL"
+msgstr "URL sfondo"
+
+msgid "Wallpaper blur (px)"
+msgstr "Sfocatura sfondo (px)"
+
+msgid "Wallpaper brightness (%)"
+msgstr "Luminosità sfondo (%)"
+
+msgid "Wallpaper opacity (%)"
+msgstr "Opacità sfondo (%)"
+
+msgid "Wallpaper size"
+msgstr "Dimensione sfondo"
+
+msgid "Cover"
+msgstr "Copertura"
+
+msgid "Contain"
+msgstr "Contenuto"
