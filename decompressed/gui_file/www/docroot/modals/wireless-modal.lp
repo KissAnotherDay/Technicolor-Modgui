@@ -1410,8 +1410,10 @@ end
 
 local current_acl_mode = content["acl_mode"]
 if getargs.wifi6 == "1" then
-  local wifi6_ok, radios, totals = pcall(function() return require("dga4331_helper").wifi6() end)
+  local wifi6_helper = require("dga4331_helper")
+  local wifi6_ok, radios, totals = pcall(function() return wifi6_helper.wifi6() end)
   if not wifi6_ok or type(radios) ~= "table" then radios, totals = {}, {} end
+  totals = type(totals) == "table" and totals or {}
   local function esc6(value)
     if string.untaint then value = string.untaint(value) end
     return tostring(value or ""):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
@@ -1434,15 +1436,15 @@ if getargs.wifi6 == "1" then
       row6(T"PHY rate", wifi6_helper.format_phy(radio.phy_rate))
       row6(T"Max PHY rate", wifi6_helper.format_phy(radio.max_phy_rate))
       row6(T"Clients", string.format("ax %d · ac %d · n %d · %s %d",
-        radio.clients.ax, radio.clients.ac, radio.clients.n, T"other", radio.clients.other))
-      row6(T"Traffic TX / RX", (wifi6_helper.format_bytes(radio.stats.tx_bytes) or "-") ..
-        " / " .. (wifi6_helper.format_bytes(radio.stats.rx_bytes) or "-"))
+        (radio.clients or {}).ax or 0, (radio.clients or {}).ac or 0, (radio.clients or {}).n or 0, T"other", (radio.clients or {}).other or 0))
+      row6(T"Traffic TX / RX", (wifi6_helper.format_bytes((radio.stats or {}).tx_bytes) or "-") ..
+        " / " .. (wifi6_helper.format_bytes((radio.stats or {}).rx_bytes) or "-"))
       if radio.error_pct then row6(T"Errors and discards", string.format("%.2f%%", radio.error_pct)) end
       ngx.print('<table class="table table-striped" style="width:100%;max-width:100%;table-layout:fixed;word-break:break-word;overflow:hidden"><tbody>', table.concat(rows), "</tbody></table>")
     end
   end
   ngx.print(string.format("<p>%s: %d (ax %d · ac %d · n %d)</p></fieldset>",
-    esc6(T"Total clients"), totals.total, totals.ax, totals.ac, totals.n))
+    esc6(T"Total clients"), totals.total or 0, totals.ax or 0, totals.ac or 0, totals.n or 0))
 elseif getWifiAnalyzer == nil then  ngx.print('\
 ');
 ngx.print(ui_helper.createMessages(message_helper.popMessages()))
