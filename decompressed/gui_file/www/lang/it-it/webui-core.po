@@ -5065,3 +5065,6 @@ msgstr "Dominio e indirizzo IP del server DNS"
 
 msgid "Domain and interface"
 msgstr "Dominio e interfaccia"
+
+msgid "Wi-Fi 6 Info"
+msgstr "Info Wi-Fi 6"

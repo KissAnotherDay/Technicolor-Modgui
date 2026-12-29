@@ -15,18 +15,18 @@ if #ports > 0 then
     modalPath = "/modals/ethernet-speed-modal.lp"
   end
   local html = {}
-  html[#html + 1] = '<style>.eth-list{max-height:100%;overflow-y:auto}.eth-row{display:flex;justify-content:space-between;gap:6px;padding:1px 0;white-space:nowrap;font-size:12px}.eth-dim{opacity:.75}</style>'
+  html[#html + 1] = '<style>.eth-list{max-height:100%;overflow-y:auto}.eth-row{display:flex;justify-content:space-between;gap:6px;padding:1px 0;white-space:nowrap;font-size:11px}.eth-dim{opacity:.75}</style>'
   for _, port in ipairs(ports) do
     local number = port.name:match("^eth(%d+)$")
     local label = number and (T"Port" .. " " .. (tonumber(number) + 1)) or port.name
-    if port.wan then label = label .. " (WAN)" end
+    if port.wan then label = label .. " WAN" end
     local up = port.status == "up"
     local detail = up and (port.link_speed ~= "" and (port.link_speed .. " Mbps") or T"Connected")
       or T"Disconnected"
     local configured = port.speed == "auto" and T"Auto" or (port.speed .. " Mbps")
     html[#html + 1] = string.format('<div class="eth-row"><span>%s %s</span><span class="eth-dim">%s · %s</span></div>',
       ui_helper.createSimpleLight(up and "1" or "0", ""),
-      escape(label), escape(detail), escape(configured .. " · " .. port.duplex))
+      escape(label), escape(detail), escape(configured))
   end
   ngx.print([[
 <div class="span3">

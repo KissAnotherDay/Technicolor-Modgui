@@ -1352,6 +1352,16 @@ if #wls > 0 then
             html[#html+1] = format('<li class="%s"><a  id = "Wireless_Tab_%s" href="#" data-remote="%s">%s</a></li>', active, i, url, v.ssid)
         end
     end
+    -- Wi-Fi 6 section: only on devices with ax radios (e.g. DGA4331)
+    local wifi6_ok, wifi6_radios = pcall(function() return require("dga4331_helper").wifi6() end)
+    if not wifi6_ok or type(wifi6_radios) ~= "table" then wifi6_radios = {} end
+    local has_wifi6 = false
+    for _, r in ipairs(wifi6_radios) do if r.ax_supported then has_wifi6 = true end end
+    if has_wifi6 then
+      html[#html+1] = format('<li class="nav-header">%s</li>', T"Wi-Fi 6 Info")
+      local active = getargs.wifi6 == "1" and "active" or ""
+      html[#html+1] = format('<li class="%s"><a href="#" data-remote="modals/wireless-modal.lp?wifi6=1">%s</a></li>', active, T"Wi-Fi 6")
+    end
     -- If wifi analyzer enabled, draw it
     local wifi_analyzer_disable = proxy.get("uci.wireless.wifi.@global.wifi_analyzer_disable")
     if wifi_analyzer_disable and wifi_analyzer_disable[1].value ~= "1" then
@@ -1387,15 +1397,6 @@ if #wls > 0 then
     if session:hasAccess("/modals/wireless-client-modal.lp") then
       html[#html+1] = format('<li><a href="#" data-remote="modals/wireless-client-modal.lp" >%s</a></li>', T"Client Monitoring" )
     end
-    -- Wi-Fi 6 section: only on devices with ax radios (e.g. DGA4331)
-    local wifi6_helper = require("dga4331_helper")
-    local wifi6_radios = wifi6_helper.wifi6()
-    local has_wifi6 = false
-    for _, r in ipairs(wifi6_radios) do if r.ax_supported then has_wifi6 = true end end
-    if has_wifi6 then
-      local active = getargs.wifi6 == "1" and "active" or ""
-      html[#html+1] = format('<li class="%s"><a href="#" data-remote="modals/wireless-modal.lp?wifi6=1">%s</a></li>', active, T"Wi-Fi 6")
-    end
     ngx.print(html)
       ngx.print('\
     </ul>\
@@ -1412,7 +1413,7 @@ if getargs.wifi6 == "1" then
     if string.untaint then value = string.untaint(value) end
     return tostring(value or ""):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
   end
-  ngx.print("<fieldset><legend>", T"Wi-Fi 6", "</legend>")
+  ngx.print("<fieldset style=\"min-width:0\"><legend>", T"Wi-Fi 6", "</legend>")
   for _, radio in ipairs(radios) do
     if radio.ax_supported then
       local band = radio.supported_frequency_bands ~= "" and radio.supported_frequency_bands or radio.name
@@ -1426,7 +1427,7 @@ if getargs.wifi6 == "1" then
       row6(T"Standard", radio.standard)
       row6(T"Supported standards", radio.supported_standards)
       row6(T"Channel", radio.channel)
-      row6(T"Channel width", radio.channel_width ~= "" and (radio.channel_width .. " MHz") or "")
+      row6(T"Channel width", radio.channel_width)
       row6(T"PHY rate", wifi6_helper.format_phy(radio.phy_rate))
       row6(T"Max PHY rate", wifi6_helper.format_phy(radio.max_phy_rate))
       row6(T"Clients", string.format("ax %d · ac %d · n %d · %s %d",
@@ -1434,7 +1435,7 @@ if getargs.wifi6 == "1" then
       row6(T"Traffic TX / RX", (wifi6_helper.format_bytes(radio.stats.tx_bytes) or "-") ..
         " / " .. (wifi6_helper.format_bytes(radio.stats.rx_bytes) or "-"))
       if radio.error_pct then row6(T"Errors and discards", string.format("%.2f%%", radio.error_pct)) end
-      ngx.print('<table class="table table-striped"><tbody>', table.concat(rows), "</tbody></table>")
+      ngx.print('<table class="table table-striped" style="width:100%;table-layout:fixed;word-break:break-word"><tbody>', table.concat(rows), "</tbody></table>")
     end
   end
   ngx.print(string.format("<p>%s: %d (ax %d · ac %d · n %d)</p></fieldset>",
