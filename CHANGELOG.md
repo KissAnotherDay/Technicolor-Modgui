@@ -1,6 +1,7 @@
 
 # Unreleased
 
+- Move Wi-Fi 6 data into the Wireless modal (ax devices only) and remove its card; show all Ethernet ports in the card; add Italian DNS translations; save device edits in place; slow Internet card polling to 1s
 - Ethernet card uses the standard status light; footer keeps only the Esposito fork credit; Modem card shows CPU usage percent; on DGA4331 disable unused mobiled/opticald/lxc/mmpbxd services once
 - Ship clear_cache (cron every 2 hours) and fastfetch with shell aliases; fix Ethernet card layout with a status dot and untainted values
 - Fix Ethernet speed modal paths and link status; reload the ethernet service on save so returning to Auto renegotiates, and drop the invalid 1000 Mbps option (gigabit is Auto)
@@ -36,6 +37,7 @@
 - Fix wireless security info on firmwares exposing it through the wireless.accesspoint ubus object instead of wireless.accesspoint.security https://github.com/Ansuel/tch-nginx-gui/issues/1220
 - Guard xdslctl transformer getters on devices without the xdslctl binary to stop the periodic transformer errors https://github.com/Ansuel/tch-nginx-gui/issues/1220
 - Fallback to a known gateway picture when the device model has no dedicated image (eg. NeXXt One)
+
 ---------------------------------------------------------------------------
 # Mainline 18.3 Cobalt
 

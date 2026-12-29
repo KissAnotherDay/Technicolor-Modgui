@@ -5038,3 +5038,30 @@ msgstr "Configurata"
 
 msgid "Signal"
 msgstr "Segnale"
+
+msgid "Local DNS records"
+msgstr "Record DNS locali"
+
+msgid "Add local DNS record"
+msgstr "Aggiungi record DNS locale"
+
+msgid "DNS forwarding by domain"
+msgstr "Inoltro DNS per dominio"
+
+msgid "DNS forwarding by interface"
+msgstr "Inoltro DNS per interfaccia"
+
+msgid "DNS forwarding by interface for router services"
+msgstr "Inoltro DNS per interfaccia per i servizi del router"
+
+msgid "DNS forwarding for router services"
+msgstr "Inoltro DNS per i servizi del router"
+
+msgid "Add DNS forwarding rule"
+msgstr "Aggiungi regola di inoltro DNS"
+
+msgid "Domain and DNS server IP address"
+msgstr "Dominio e indirizzo IP del server DNS"
+
+msgid "Domain and interface"
+msgstr "Dominio e interfaccia"

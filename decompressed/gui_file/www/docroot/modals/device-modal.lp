@@ -309,14 +309,14 @@ end
         end
         details[#details + 1] = string.format(
           '<div class="dev-edit" data-mac="%s">'
-          .. '<div class="dev-detail"><span>%s</span><input type="text" class="dev-hostname" value="%s"></div>'
-          .. '<div class="dev-detail"><span>%s</span><select class="dev-priority"><option value="0"%s>%s</option><option value="1"%s>%s</option></select></div>'
-          .. '<div class="dev-detail"><span>%s</span><select class="dev-type">%s</select></div>'
-          .. '<button type="button" class="btn dev-save">%s</button></div>',
-          esc(row[4]), esc(T"Hostname"), esc(host.name ~= "" and host.name or row[2]),
-          esc(T"Priority"), host.priority ~= "1" and " selected" or "", esc(T"Normal"),
+          .. '<div class="dev-detail"><span>%s</span><input type="text" class="dev-hostname" value="%s" data-original="%s"></div>'
+          .. '<div class="dev-detail"><span>%s</span><select class="dev-priority" data-original="%s"><option value="0"%s>%s</option><option value="1"%s>%s</option></select></div>'
+          .. '<div class="dev-detail"><span>%s</span><select class="dev-type" data-original="%s">%s</select></div>'
+          .. '<button type="button" class="btn dev-save" data-label="%s">%s</button></div>',
+          esc(row[4]), esc(T"Hostname"), esc(host.name ~= "" and host.name or row[2]), esc(host.name ~= "" and host.name or row[2]),
+          esc(T"Priority"), esc(host.priority == "1" and "1" or "0"), host.priority ~= "1" and " selected" or "", esc(T"Normal"),
           host.priority == "1" and " selected" or "", esc(T"Priority"),
-          esc(T"Device Type"), table.concat(type_options), esc(T"Save"))
+          esc(T"Device Type"), esc(host.type or ""), table.concat(type_options), esc(T"Save"), esc(T"Save"))
         detail(T"Speed", row[6]); detail(T"Signal", row[7]); detail(T"Connection Time", row[8])
         detail(T"Device Type", row[9]); detail("SSID", row[10])
         return string.format(
@@ -375,15 +375,38 @@ end
 <script>\
 $(document).ready(function () {\
   $(".dev-save").on("click", function () {\
-    var box = $(this).closest(".dev-edit");\
+    var button = $(this);\
+    var box = button.closest(".dev-edit");\
+    var data = { action: "editdevice", mac: box.data("mac"),\
+      CSRFtoken: $("meta[name=CSRFtoken]").attr("content") };\
+    var fields = { hostname: ".dev-hostname", priority: ".dev-priority", devicetype: ".dev-type" };\
+    $.each(fields, function (key, selector) {\
+      var input = box.find(selector);\
+      if (input.val() !== input.data("original")) data[key] = input.val();\
+    });\
+    if (Object.keys(data).length <= 3) {\
+      button.text("✓"); setTimeout(function () { button.text(button.data("label")); }, 1200);\
+      return;\
+    }\
+    button.prop("disabled", true).text("...");\
     $.ajax({\
-      url: "/modals/device-modal.lp", method: "POST",\
-      data: { action: "editdevice", mac: box.data("mac"),\
-        hostname: box.find(".dev-hostname").val(),\
-        priority: box.find(".dev-priority").val(),\
-        devicetype: box.find(".dev-type").val(),\
-        CSRFtoken: $("meta[name=CSRFtoken]").attr("content") },\
-      success: function () { location.reload(); }\
+      url: "/modals/device-modal.lp", method: "POST", data: data,\
+      success: function () {\
+        $.each(fields, function (key, selector) {\
+          var input = box.find(selector);\
+          input.data("original", input.val());\
+        });\
+        if (data.hostname) {\
+          var name = box.closest(".dev-item").find(".dev-name");\
+          name.contents().first().replaceWith(document.createTextNode(data.hostname));\
+        }\
+        button.prop("disabled", false).text("✓");\
+        setTimeout(function () { button.text(button.data("label")); }, 1500);\
+      },\
+      error: function () {\
+        button.prop("disabled", false).text("✗");\
+        setTimeout(function () { button.text(button.data("label")); }, 1500);\
+      }\
     });\
   });\
   // The router has a single web worker and each vendor lookup blocks it:\
