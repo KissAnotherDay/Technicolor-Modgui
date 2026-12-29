@@ -386,7 +386,6 @@ $(document).ready(function () {\
       success: function () { location.reload(); }\
     });\
   });\
-  });\
   // The router has a single web worker and each vendor lookup blocks it:\
   // ask one MAC at a time, and remember the answers\
   var cache = window.deviceVendorCache = window.deviceVendorCache || {};\
