@@ -241,6 +241,7 @@ end
     <fieldset>\
       <legend>');  ngx.print( T"Devices" ); ngx.print('</legend>\
       ');        local function esc(value)
+        if string.untaint then value = string.untaint(value) end
         return tostring(value or ""):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"):gsub('"', "&quot;")
       end
       local groups = {wifi24 = {}, wifi5 = {}, ethernet = {}, other = {}}
@@ -300,7 +301,7 @@ end
         '<div class="dev-summary"><div><div class="dev-count">%d</div><div class="dev-count-label"><i class="fa fa-wifi"></i> WiFi</div></div>'
         .. '<div><div class="dev-count">%d</div><div class="dev-count-label"><i class="fa fa-sitemap"></i> %s</div></div>'
         .. '</div>',
-        wifi_count, #groups.ethernet, esc(T"Network")))
+        wifi_count, #groups.ethernet, "Ethernet"))
       ngx.print('<div class="dev-columns"><div>')
       ngx.print(group_html("WiFi-2.4GHz", "fa fa-wifi", groups.wifi24))
       ngx.print(group_html("WiFi-5GHz", "fa fa-wifi", groups.wifi5))

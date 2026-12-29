@@ -100,7 +100,8 @@ end
 local function startDriverScan(iface)
   local command = wlCommand(iface)
   if not command then return end
-  require("modgui").execute(command .. " scan")
+  local handle = io.popen(command .. " scan")
+  if handle then handle:close() end
   -- the scan is asynchronous: give the driver time to collect the results
   ngx.sleep(8)
 end
