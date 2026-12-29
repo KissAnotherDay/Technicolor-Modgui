@@ -64,5 +64,4 @@ ngx.print('\
 	ngx.print('\
   </p>\
 </span>\
-
 ');
