@@ -84,7 +84,7 @@ local stbLimit = false
 -- With a fixed channel the ACS rescan does not make the driver scan, so the neighbour list stays empty.
 -- Start the scan on the driver ourselves (the same thing "wl -i wlX scan" does).
 local function wlCommand(iface)
-  iface = iface and untaint(tostring(iface)) or ""
+  iface = iface and tostring(iface) or ""
   if not match(iface, "^wl%d+$") then return nil end
   local lfs = require("lfs")
   local wl = "wl"
@@ -100,18 +100,10 @@ end
 local function startDriverScan(iface)
   local command = wlCommand(iface)
   if not command then return end
-  -- Passive scan over every channel: a plain scan on a fixed DFS channel
-  -- only hears the current channel and misses neighbouring networks.
-  local chanspecs = "36/20,40/20,44/20,48/20,52/20,56/20,60/20,64/20,100/20,104/20,108/20,112/20,116/20,120/20,124/20,128/20,132/20,136/20,140/20"
-  local handle
-  if iface == "wl0" then
-    handle = io.popen(command .. " scan")
-  else
-    handle = io.popen(command .. " scan -t passive -p 200 -c " .. chanspecs)
-  end
+  local handle = io.popen(command .. " scan")
   if handle then handle:close() end
   -- the scan is asynchronous: give the driver time to collect the results
-  ngx.sleep(10)
+  ngx.sleep(8)
 end
 
 -- The transformer bsslist can stay empty on a fixed channel even though the
@@ -131,7 +123,7 @@ local function getAcsData(cradio, delay, scanIface)
   local json = require("dkjson")
   local bsslistData = proxy.get("rpc.wireless.bssid.@" .. cradio .. ".bsslist.")
   -- No neighbour list yet (typical with a fixed channel): start a scan on the driver and wait for it
-  if scanIface then
+  if scanIface and (not bsslistData or not next(bsslistData)) then
     startDriverScan(scanIface)
     delay = false
   end
@@ -154,13 +146,8 @@ local function getAcsData(cradio, delay, scanIface)
       if row.channel and row.channel ~= "" then usable = true end
     end
   end
-  if scanIface then
-    -- The transformer list can be partial on a fixed channel: use the
-    -- driver scan when it found more networks.
-    local driverRows = driverScanRows(scanIface)
-    if not usable or #driverRows > #(bsslistData or {}) then
-      bsslistData = driverRows
-    end
+  if scanIface and not usable then
+    bsslistData = driverScanRows(scanIface)
   end
   local buffer = {}
   local success = json.encode (bsslistData, { indent = false, buffer = buffer})
