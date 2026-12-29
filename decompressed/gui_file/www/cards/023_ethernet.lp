@@ -37,11 +37,18 @@ if #ports > 0 then
     <div class="content card_bg" data-bg-text="&#xf0ec;">
       <div class="divtable">
   ]])
-  ngx.print('<div class="eth-list">', html, '</div>')
+  ngx.print('<div class="eth-list" id="ethernet-ports">', html, '</div>')
   ngx.print([[
       </div>
     </div>
   </div>
 </div>
+<script>
+setInterval(function() {
+  $.get("/ajax/ethernet.lua", function(rows) {
+    if (rows) $("#ethernet-ports").html(rows);
+  });
+}, 5000);
+</script>
   ]])
 end

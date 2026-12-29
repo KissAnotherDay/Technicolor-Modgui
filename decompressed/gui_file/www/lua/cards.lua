@@ -45,7 +45,7 @@ local function get_config()
     end
   end)
   cursor:unload("web")
-  -- DGA4331 cards must show even before web registration runs.
+  -- Cards must show even before web registration runs.
   for _, fallback in ipairs({
     {card = "023_ethernet.lp", modal = "/modals/ethernet-speed-modal.lp"},
   }) do
@@ -168,7 +168,7 @@ function M.cards()
       end
     end
   end
-  -- Keep the Wi-Fi 6 card right after Wireless.
+  -- Keep the Ethernet card right after LAN.
   sort(result, function(a, b)
     local function key(card)
       if card == "023_ethernet.lp" then return "005_LAN~" end

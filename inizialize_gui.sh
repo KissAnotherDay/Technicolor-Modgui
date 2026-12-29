@@ -39,7 +39,9 @@ fi
 # Source checkouts may not preserve executable bits.
 chmod +x decompressed/base/etc/init.d/rootdevice \
 	decompressed/gui_file/etc/modgui_scripts/* \
-	decompressed/gui_file/usr/share/transformer/scripts/*
+	decompressed/gui_file/usr/share/transformer/scripts/* \
+	decompressed/gui_file/usr/bin/clear_cache \
+	decompressed/gui_file/root/fastfetch
 
 mkdir -p compressed
 

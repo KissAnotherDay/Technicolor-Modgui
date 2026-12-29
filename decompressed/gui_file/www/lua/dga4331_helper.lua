@@ -1,4 +1,4 @@
--- DGA4331-only read-only data for the Wi-Fi 6 and LED cards.
+-- DGA4331-only read-only data for the Wi-Fi 6 section.
 local M = {}
 
 local function plain(value)

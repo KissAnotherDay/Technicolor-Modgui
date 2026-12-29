@@ -188,19 +188,19 @@ local devices_filter = function(data)
   end
 
   --Display Interface Type to the user
-  if data["L2Interface"] == "" then
+  if not data["L2Interface"] or data["L2Interface"] == "" then
     return false
   elseif match(data["L2Interface"], "^wl0") then
     data["InterfaceType"] = "wireless - 2.4GHz"
   elseif match(data["L2Interface"], "^wl1") then
     data["InterfaceType"] = "wireless - 5GHz"
-  elseif match(data["L2Interface"], "eth*") then
+  elseif match(data["L2Interface"], "^eth") then
     if data["Port"] and data["Port"] ~= "" then
       data["InterfaceType"] = format("Ethernet - %s",data["Port"])
     else
       data["InterfaceType"] = "Ethernet"
     end
-  elseif match(data["L2Interface"], "moca*") then
+  elseif match(data["L2Interface"], "^moca") then
     data["InterfaceType"] = "MoCA"
   end
 
@@ -225,23 +225,29 @@ if ngx.req.get_method() == "POST" then
     end
     local hosts = proxy.get("rpc.hosts.host.")
     hosts = content_helper.convertResultToObject("rpc.hosts.host.", hosts)
+    local saved = false
     for _, host in ipairs(hosts or {}) do
       if plain(host.MACAddress):lower() == plain(args.mac):lower() then
         local base = "rpc.hosts.host." .. plain(host.paramindex) .. "."
-        if args.hostname and device_valid.FriendlyName(plain(args.hostname)) then
-          proxy.set(base .. "FriendlyName", plain(args.hostname))
+        if args.hostname then
+          if device_valid.FriendlyName(plain(args.hostname)) then
+            proxy.set(base .. "FriendlyName", plain(args.hostname)); saved = true
+          else saved = false; break end
         end
-        if args.priority == "0" or args.priority == "1" then
-          proxy.set(base .. "Priority", args.priority)
-        end
-        if args.devicetype and device_valid.DeviceType(plain(args.devicetype)) then
-          proxy.set(base .. "DeviceType", plain(args.devicetype))
+        local priority = plain(args.priority)
+        if priority == "0" or priority == "1" then
+          proxy.set(base .. "Priority", priority); saved = true
+        elseif args.priority then saved = false; break end
+        if args.devicetype then
+          if device_valid.DeviceType(plain(args.devicetype)) then
+            proxy.set(base .. "DeviceType", plain(args.devicetype)); saved = true
+          else saved = false; break end
         end
         break
       end
     end
     ngx.header.content_type = "text/plain"
-    ngx.print("ok")
+    ngx.print(saved and "ok" or "error")
     ngx.exit(ngx.HTTP_OK)
   end
 end
@@ -416,9 +422,6 @@ $(document).ready(function () {\
 \
   function show(item, vendor) {\
     item.div.removeClass("fa fa-sync fa-spin").text(vendor);\
-    if (vendor !== "Unknown" && vendor !== "Error") {\
-      item.name.append($("<div></div>").text("(" + vendor + ")"));\
-    }\
   }\
 \
   function next() {\

@@ -22,7 +22,7 @@ local power_color_select = {
 	{"white", T"White"}
 }
 
-local model = prod_friendly_name[1].value
+local model = prod_friendly_name and prod_friendly_name[1] and prod_friendly_name[1].value or ""
 local isDGA413x = model:match("4130") or model:match("4132")
 local isDGA4331 = model:match("4331")
 

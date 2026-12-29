@@ -1410,8 +1410,8 @@ end
 
 local current_acl_mode = content["acl_mode"]
 if getargs.wifi6 == "1" then
-  local wifi6_helper = require("dga4331_helper")
-  local radios, totals = wifi6_helper.wifi6()
+  local wifi6_ok, radios, totals = pcall(function() return require("dga4331_helper").wifi6() end)
+  if not wifi6_ok or type(radios) ~= "table" then radios, totals = {}, {} end
   local function esc6(value)
     if string.untaint then value = string.untaint(value) end
     return tostring(value or ""):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")

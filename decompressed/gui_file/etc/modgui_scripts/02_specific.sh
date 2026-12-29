@@ -383,7 +383,11 @@ case $marketing_version in
   ;;
 "16."* | "17."*)
   [ "$cpu_type" = "armv7l" ] && {
-    [ -n "$device_type" ] && [ -z "${device_type##*TG800*}" ] && install_specific TG800 || install_specific DGA
+    if [ -n "$device_type" ] && [ -z "${device_type##*TG800*}" ]; then
+      install_specific TG800
+    else
+      install_specific DGA
+    fi
   }
   [ "$cpu_type" = "mips" ] && install_specific TG789
   ;;

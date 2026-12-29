@@ -358,7 +358,10 @@ local set = function(mapping, param, value, key)
 			uci_helper.delete_on_uci(wirelessBinding, commitapply)
 		end
 		wirelessBinding.option = "acs_rescan_period"
-		uci_helper.set_on_uci(wirelessBinding, value == "auto" and "86400" or "0", commitapply)
+		local wanted_period = value == "auto" and "86400" or "0"
+		if uci_helper.get_from_uci(wirelessBinding) ~= wanted_period then
+			uci_helper.set_on_uci(wirelessBinding, wanted_period, commitapply)
+		end
 	end
 	if param == "requested_channel_width" and value == "auto" then
 		commitapply:newset("ACSRescan." .. key)

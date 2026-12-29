@@ -1,6 +1,7 @@
 
 # Unreleased
 
+- Fix device priority save, live Ethernet card refresh, ACS period writes, Eco modal model check and other audit bugs
 - Fixed Wi-Fi channel now disables ACS monitoring and periodic rescan
 - Wi-Fi analyzer rescan no longer triggers ACS channel selection on a fixed channel
 - Fix grouped devices, Ethernet card and device map colors on all themes except Dark Night
@@ -11,9 +12,7 @@
 - Remove German translations; the GUI now ships Italian and English only
 - Fix Wi-Fi analyzer staying empty on a fixed channel by falling back to driver scan results when the transformer bsslist is empty, without polling it for 33 seconds first
 - Add an Ethernet speed card for all models: per-port link and configured speed with Auto/10/100 Mbps and duplex selection
-- Add Italian translations for the DGA4331 Wi-Fi 6 card, and place the Wi-Fi 6 card right after Wireless
 - Point GUI updates, release links, changelog and xDSL driver downloads to KissAnotherDay/Technicolor-Modgui
-- Show the DGA4331 Wi-Fi 6 card even before web registration runs during GUI installation
 - Add DGA4331-only Wi-Fi 6 card: per-band ax status, channel/width, radio traffic and error rates, ax/ac/n client counts
 - Fix DGA4331 EasyMesh frequency bands, WPA3 password handling, stale Wi-Fi standard minimums and the missing WiFi NSC switch; make model detection and 19.x opkg setup idempotent
 - Add SIP extensions for the mmpbx telephony stack: a converted native plugin with enable/disable rollback, a SIP Device page, extension support in the in/out call map and an Internal Calls tab (DGA4132, firmware 19.4)
