@@ -56,7 +56,7 @@ local check_rule = {
 	{ name = 'dmzmodal', target = '/modals/dmz-modal.lp' },
 	{ name = 'wolsmodal', target = '/modals/wol-modal.lp' },
 	{ name = 'bwlimitmodal', target = '/modals/bwlimit-modal.lp' },
-	{ name = 'custodnssmodal', target = '/modals/custodns-modal.lp' },
+	{ name = 'custodnssmodal', target = '/modals/customdns-modal.lp' },
 	{ name = 'dyndnssmodal', target = '/modals/dyndns-modal.lp' },
 	{ name = 'speedservicemodal', target = '/modals/speedservice-modal.lp' },
 	{ name = 'toddndmodal', target = '/modals/tod_dnd-modal.lp' },
@@ -88,6 +88,7 @@ local check_rule = {
 	{ name = 'datausagemodal', target = '/modals/datausage.lp' },
 	{ name = 'datausageajax', target = '/ajax/datausage.lua' },
 	{ name = 'ethernetspeedmodal', target = '/modals/ethernet-speed-modal.lp' },
+	{ name = 'ajaxethernetcard', target = '/ajax/ethernet.lua' },
 }
 
 --We add telstra rules anyway as nginx will respond 404 if not found
@@ -187,6 +188,7 @@ local card_check_rule = {
 	{ name = 'certificates_card', card = '021_certificates.lp', modal = 'certificateslists' },
 	{ name = 'wifiExtender_card', card = '020_wifiExtender.lp', modal = 'easyMeshConfiguration' },
 	{ name = 'ethernet_card', card = '023_ethernet.lp', modal = 'ethernetspeedmodal' },
+	{ name = 'speedservice_card', card = '016_speedservice.lp', modal = 'speedservicemodal' },
 }
 
 -- Preserve the visibility preference from the preview card.

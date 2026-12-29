@@ -138,3 +138,6 @@ msgstr "Porta virtuale"
 
 msgid "QoS"
 msgstr "QoS"
+
+msgid "<strong>QoS disabled</strong>"
+msgstr "<strong>QoS disattivato</strong>"

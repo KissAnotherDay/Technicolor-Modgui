@@ -80,6 +80,7 @@ local isExtRemman = "0" -- AP remotely managed, like a TG233 DANT-5 board in AP 
 local isIntRemman = "0" -- Quantenna
 
 local stbLimit = false
+local isTableLoaded = false
 
 -- With a fixed channel the ACS rescan does not make the driver scan, so the neighbour list stays empty.
 -- Start the scan on the driver ourselves (the same thing "wl -i wlX scan" does).
@@ -1854,8 +1855,8 @@ end
                 }
             }
 
-            local isTableLoaded =  false
-            if ngx.req.get_method() == "POST" and  ngx.req.get_post_args().action ~="nil" and string.find(ngx.req.get_post_args().action, "TABLE") ~= nil then
+            isTableLoaded = false
+            if ngx.req.get_method() == "POST" and  ngx.req.get_post_args().action ~="nil" and string.find(ngx.req.get_post_args().action or "", "TABLE") ~= nil then
                 local tableid = ngx.req.get_post_args().tableid
                 if tableid == "acl_whitelist" then
                     content["acl_mode"] = "lock"

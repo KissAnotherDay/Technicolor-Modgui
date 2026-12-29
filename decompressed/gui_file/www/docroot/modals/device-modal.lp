@@ -142,6 +142,10 @@ local devices_options = {
 
 
 -- Wi-Fi station details by MAC: signal and standard.
+local function plain(value)
+  if string.untaint then value = string.untaint(value) end
+  return type(value) == "string" and value or ""
+end
 local station_info = {}
 local host_info = {}
 do
@@ -206,7 +210,7 @@ local devices_filter = function(data)
 
   local speed = tonumber(data["Speed"])
   data["Speed"] = speed and speed > 0 and format("%s Mbps", speed) or "-"
-  local info = data["MACAddress"] and station_info[tostring(data["MACAddress"]):lower()]
+  local info = station_info[plain(data["MACAddress"]):lower()]
   if info then
     data["Signal"] = info.rssi .. " dBm" .. (info.standard ~= "" and (" · " .. info.standard) or "")
   else
@@ -302,12 +306,12 @@ end
         local online = tostring(row[1]) == "1"
         local details = {}
         local function detail(label, value)
-          if value and tostring(value) ~= "" and tostring(value) ~= "-" then
+          if value and plain(value) ~= "" and plain(value) ~= "-" then
             details[#details + 1] = string.format('<div class="dev-detail"><span>%s</span><span class="dev-value">%s</span></div>', esc(label), esc(value))
           end
         end
         detail("IPv4", row[3]); detail("MAC", row[4]); detail(T"InterfaceType", row[5])
-        local host = host_info[tostring(row[4] or ""):lower()] or {}
+        local host = host_info[plain(row[4]):lower()] or {}
         local type_options = {}
         for _, option in ipairs(devicetypes) do
           type_options[#type_options + 1] = string.format('<option value="%s"%s>%s</option>',

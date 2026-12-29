@@ -313,7 +313,7 @@ local datarows, columns = readLineStats("line0")
     <div id="xdsl_advanced_data" class="advanced hide"><img src="/img/loading.gif"/></div>\
     <font color="white">\
       ');  
-        ngx.print(T(content["firmware_version"]))
+        local fw = proxy.get("sys.class.xdsl.@line0.FirmwareVersion"); ngx.print(fw and fw[1] and fw[1].value or "")
         ngx.print('\
     </font>\
 </div>\

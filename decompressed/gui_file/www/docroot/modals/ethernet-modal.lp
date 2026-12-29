@@ -275,6 +275,21 @@ end
 local mapParam = {
     localIPv6 = "uci.network.interface.@" .. curintf .. ".ipv6"
 }
+function isQtnGuestWiFi(intf)
+    if wireless_radio[untaint(intf)] then
+        local radio = proxy.get(format("rpc.wireless.ssid.@%s.radio", intf))
+        local isRemote = radio and radio[1] and proxy.get(format("rpc.wireless.radio.@%s.remotely_managed", radio[1].value))
+        if isRemote and isRemote[1] and isRemote[1].value == "1" then
+            for _, v in ipairs(proxy.getPN("rpc.wireless.ap.", true)) do
+                local isGuest = proxy.get(v.path.."ap_isolation")
+                if isGuest and isGuest[1] and isGuest[1].value == "1" then
+                    return true
+                end
+            end
+        end
+    end
+end
+
 local function validateIPv6(value, object, key)
     local valid, msg = post_helper.validateBoolean(value, object, key)
     if valid and value ~= proxy.get("uci.network.interface.@" .. curintf .. ".ipv6")[1].value then
@@ -508,21 +523,6 @@ local function validateDNS(value, object, key)
         end
         object[key] = "6," .. value -- DHCP option for DNS server is option 6
         return true
-    end
-end
-
-function isQtnGuestWiFi(intf)
-    if wireless_radio[untaint(intf)] then
-        local radio = proxy.get(format("rpc.wireless.ssid.@%s.radio", intf))
-        local isRemote = proxy.get(format("rpc.wireless.radio.@%s.remotely_managed", radio[1].value))
-        if isRemote and isRemote[1].value == "1" then
-            for _, v in ipairs(proxy.getPN("rpc.wireless.ap.", true)) do
-                local isGuest = proxy.get(v.path.."ap_isolation")
-                if isGuest and isGuest[1].value == "1" then
-                    return true
-                end
-            end
-        end
     end
 end
 

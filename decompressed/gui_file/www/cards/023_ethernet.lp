@@ -45,12 +45,11 @@ if #ports > 0 then
 </div>
 <script>
 $(document).ready(function() {
-  function refreshEthernet() {
-    $.get("/ajax/ethernet.lua", function(rows) {
+  new modgui.createAjaxUpdateCard("ethernet-ports", null, "EthernetCardInterval", 5000, function() {
+    return $.get("/ajax/ethernet.lua", function(rows) {
       if (rows) $("#ethernet-ports").html(rows);
     });
-  }
-  setInterval(refreshEthernet, 5000);
+  }, true, true);
 });
 </script>
   ]])

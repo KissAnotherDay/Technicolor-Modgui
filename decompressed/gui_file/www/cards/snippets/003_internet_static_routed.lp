@@ -5,6 +5,7 @@ gettext.textdomain('webui-core')
 
 local content_helper = require("web.content_helper")
 local ui_helper = require("web.ui_helper")
+local post_helper = require("web.post_helper")
 local format = string.format
 
 local attributes = { light = { } ,span = {} }
@@ -13,6 +14,7 @@ local attributes = { light = { } ,span = {} }
 local content_rpc = {
     uci_wan_auto = "uci.network.interface.@wan.auto",
     ipaddr = "rpc.network.interface.@wan.ipaddr",
+    uptime = "rpc.network.interface.@wan.uptime",
 }
 
 content_helper.getExactContent(content_rpc)
@@ -29,7 +31,7 @@ local static_light_map = {
   connected = "1",--"green",
 }
 
-if content_rpc["uci_wan_auto"] ~= "0" and content_rpc["ipaddr"]:len() > 0 then
+if content_rpc["uci_wan_auto"] ~= "0" and content_rpc["ipaddr"] and content_rpc["ipaddr"]:len() > 0 then
     content_rpc["uci_wan_auto"] = "1"
     static_state = "connected"
 end
@@ -49,10 +51,10 @@ ngx.print('\
   <p class="subinfos">')
 	 local WAN_IP_text = '<span data-bind="html: WAN_IP_text"></span>'
 	 local uptime_text = '<span data-bind="html: uptime_text"></span>'
-     if ppp_status == "connected" then
-       if content_rpc["ipaddr"] and content_rpc["ipaddr"]:len() > 0 then
+     if static_state == "connected" then
+       if content_rpc["ipaddr"] and content_rpc["ipaddr"] and content_rpc["ipaddr"]:len() > 0 then
 		 WAN_IP_text = '<span data-bind="html: WAN_IP_text">'..format(T'WAN IP is <strong>%s</strong>'..'<br/>', content_rpc["ipaddr"])..'</span>'
-	     if content_rpc["uptime"] then
+	     if content_rpc["uptime"] and content_rpc["uptime"]:len() > 0 then
 		   uptime_text = '<span data-bind="html: uptime_text">'..format(T"Uptime: <strong>%s</strong>",(post_helper.secondsToTimeShort(content_rpc["uptime"]) or ""))..'</span>'
 		 end
 		end
@@ -62,9 +64,5 @@ ngx.print('\
 	ngx.print('\
   </p>\
 </span>\
-<script>\
-$(document).ready(function () {\
-	new modgui.createAjaxUpdateCard("static-internet-tab","/ajax/internet.lua","StaticCardInterval",3000);\
-})\
-</script>\
+
 ');

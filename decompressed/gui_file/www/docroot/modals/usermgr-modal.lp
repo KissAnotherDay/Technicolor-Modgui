@@ -368,6 +368,7 @@ if ngx.req.get_method() == "POST" then
 end
 -- End for legacy migration: GUI username/password [NG-48489]
 
+local umgr_helpmsg
 if ngx.req.get_method() == "POST" and (ngx.req.get_post_args().action == "TABLE-EDIT" or (ngx.req.get_post_args().action == "TABLE-MODIFY" and umgr_helpmsg and next(umgr_helpmsg))) then
     local oldpassword = {
         header = T"Old Password",
@@ -380,7 +381,8 @@ else
   session:store("editedUserName", nil)
 end
 
-local umgr_data, umgr_helpmsg = post_helper.handleTableQuery(umgr_columns, umgr_options, umgr_filter, umgr_defaultObject, umgr_valid)
+local umgr_data
+umgr_data, umgr_helpmsg = post_helper.handleTableQuery(umgr_columns, umgr_options, umgr_filter, umgr_defaultObject, umgr_valid)
 
 if ngx.req.get_method() == "POST" and ngx.req.get_post_args().action == "TABLE-MODIFY" and ngx.req.get_post_args().name == session:getusername() and not (umgr_helpmsg and next(umgr_helpmsg)) then
     -- When password changed successfully for the current user with no error message
