@@ -355,7 +355,14 @@ $(function () {
 					this.$backdrop.on("click", "static" == this.options.backdrop ? t.proxy(this.$element[0].focus, this.$element[0]) : t.proxy(this.hide, this)),
 					e && e()
 				}
-			} else !this.isShown && this.$backdrop ? (this.$backdrop.removeClass("in"), t.support.transition && this.$element.hasClass("fade") ? this.$backdrop.one(t.support.transition.end, e) : e()) : e && e()
+			} else if (!this.isShown && this.$backdrop) {
+				this.$backdrop.removeClass("in");
+				if (t.support.transition && this.$element.hasClass("fade")) {
+					var done = false, finish = function () { if (!done) { done = true; e && e(); } };
+					this.$backdrop.one(t.support.transition.end, finish);
+					setTimeout(finish, 350);
+				} else e && e();
+			} else e && e()
 		}
 	};
 	var n = t.fn.modal;
@@ -2352,6 +2359,8 @@ function confirmationDialogue(t, e) {
 	var lastCardClicked;
 	function u(url, id) {
 		if (modalOpening) return;
+		// Drop overlays left behind by a previous modal so they cannot block clicks.
+		if (!$(".modal.in").length) { $(".modal-backdrop").remove(); m(); }
 		var modal = $(".modal.in").first();
 		modalOpening = true;
 		requestModal(url, undefined, openMsg, function (url, content) {
@@ -2556,6 +2565,8 @@ function confirmationDialogue(t, e) {
 	}),
 	$(document).on("hidden", ".modal", function (t) {
 		if (!$(t.target).hasClass("modal")) return;
+		modalOpening = false;
+		if (!$(".modal.in").length) { $(".modal-backdrop").remove(); m(); }
 		if (count > 0) {
 			var cardStillThere = lastCardClicked && $.contains(document.body, lastCardClicked[0]);
 			var modalToCard = cardStillThere ? lastCardClicked.find(".settings").data("remote") : null;

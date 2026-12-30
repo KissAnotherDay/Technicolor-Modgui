@@ -58,9 +58,11 @@ const body = {
   remove() {},
 };
 const windowStub = {location: '/cards.lp'};
+function m() {}
 function load$(selector) {
   if (selector === '.modal') return body;
-  if (selector === '.modal.in') return {first: () => activeModal ? body : {length: 0}};
+  if (selector === '.modal.in') return {length: activeModal ? 1 : 0, first: () => activeModal ? body : {length: 0}};
+  if (selector === '.modal-backdrop') return {remove() {}};
   if (selector === '.modal form') return {attr() {}};
   if (selector === windowStub) return {scrollTop() {}};
   if (typeof selector === 'object') return selector;
