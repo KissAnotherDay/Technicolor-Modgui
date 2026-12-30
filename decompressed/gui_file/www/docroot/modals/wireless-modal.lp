@@ -268,8 +268,8 @@ end)
 
 -- Only APs shown on this page may be named by the client
 local function validatedAclAp(value)
-    if type(value) ~= "string" then return nil end
-    value = untaint(value)
+    if not value then return nil end
+    value = untaint(tostring(value))
     return known_aps[value] and value or nil
 end
 
@@ -279,7 +279,7 @@ if ngx.req.get_method() == "POST"  and  ngx.req.get_post_args().action == "set_r
       ngx.header.content_type = "application/json"
       ngx.status = ngx.HTTP_BAD_REQUEST
       ngx.print('{ "success":"false" }')
-      ngx.exit(ngx.HTTP_BAD_REQUEST)
+      ngx.exit(ngx.OK)
     end
     local content_acl ={
        state = "rpc.wireless.ap.@"..acl_ap..".acl.state"
@@ -304,14 +304,14 @@ if ngx.req.get_method() == "GET" and ngx.req.get_uri_args().action == "get_reg_s
     if not acl_ap then
       ngx.status = ngx.HTTP_BAD_REQUEST
       ngx.print("error")
-      ngx.exit(ngx.HTTP_BAD_REQUEST)
+      ngx.exit(ngx.OK)
     end
     local result = proxy.get("rpc.wireless.ap.@"..acl_ap..".acl.state")
     local reg_status = result and result[1] and result[1].value
     if not reg_status then
       ngx.status = ngx.HTTP_INTERNAL_SERVER_ERROR
       ngx.print("error")
-      ngx.exit(ngx.HTTP_INTERNAL_SERVER_ERROR)
+      ngx.exit(ngx.OK)
     end
     ngx.print(reg_status)
     ngx.exit(ngx.HTTP_OK)
@@ -2405,13 +2405,13 @@ function get_status_acl() {\
        $("#btn_acl").removeAttr(\'disabled\', false);\
     }\
     $("#btn_acl").html(res);\
-    });	},5000);\
+    }).fail(function(){ $("#btn_acl").removeAttr(\'disabled\'); });	},5000);\
 }\
 \
 $("#btn_acl").on("click", function() {\
    if($("#btn_acl").attr("disabled")!= undefined ) return false;\
    $.post("modals/wireless-modal.lp",{ action: "set_reg", curap: "');  ngx.print(curap); ngx.print('", CSRFtoken: $("meta[name=CSRFtoken]").attr("content")},\
-      get_status_acl);\
+      get_status_acl).fail(function(){ $("#btn_acl").removeAttr(\'disabled\'); });\
  });\
 \
 var bschecked = $(\'input[id="band_steer_enabled"]\').val();\

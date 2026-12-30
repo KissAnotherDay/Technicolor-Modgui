@@ -1,6 +1,7 @@
 
 # Unreleased
 
+- Fix P1 UI regressions: assistance minified script, wireless ACL taint/errors, vendor multipart guard, hostmap popup, Wi-Fi Nurse names and table headers
 - Fix vendor lookup showing nothing under device names
 - Fix vendor names showing Error and modal save/clicks after closing a card modal
 - Validate MAC address in vendor lookup to prevent command injection

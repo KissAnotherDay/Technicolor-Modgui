@@ -47,6 +47,16 @@ local function display_name(host)
   return format("%s-%s", T"Unknown", plain(host.MACAddress))
 end
 local function AJAX(ap,path,mac)
+  -- URI arguments are tainted userdata, not strings: untaint before the
+  -- type checks below, or every valid popup request fails with 400.
+  -- Duplicates stay tables and are still rejected by valid().
+  local function clean(value)
+    if string.untaint and string.istainted and string.istainted(value) then
+      return string.untaint(value)
+    end
+    return value
+  end
+  ap, path, mac = clean(ap), clean(path), clean(mac)
   -- Only single, whitelisted parameters may reach the datamodel: duplicate
   -- query parameters arrive as tables and must not crash or be concatenated.
   local function valid(value, pattern, max_length)
@@ -59,8 +69,6 @@ local function AJAX(ap,path,mac)
     print({'{"error":"invalid parameters"}'})
     return 400
   end
-  local untaint = string.untaint or function(value) return value end
-  ap, path, mac = untaint(ap), untaint(path), untaint(mac)
   local ok, res = pcall(proxy.get,
     "rpc.wireless.ap.@" .. ap .. ".station.@" .. mac .. ".rssi")
   local rssi = ok and type(res) == "table" and res[1]

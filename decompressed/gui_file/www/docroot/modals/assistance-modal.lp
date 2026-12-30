@@ -287,8 +287,8 @@ ngx.print('\
 \
 <script type="text/javascript" >\
 \
-\t// Intercept save only to derive SRP values; keep the global save handler intact\
-\t// so reopening this modal never leaves saving broken until a page refresh.\
+\t/* Intercept save only to derive SRP values; keep the global save handler intact */\
+\t/* so reopening this modal never leaves saving broken until a page refresh. */\
 \tif (window.__assistanceSaveCapture) document.removeEventListener("click", window.__assistanceSaveCapture, true);\
 \twindow.__assistanceSaveCapture = function (event) {\
 \t\tif (!event.target.closest || !event.target.closest("#save-config")) return;\

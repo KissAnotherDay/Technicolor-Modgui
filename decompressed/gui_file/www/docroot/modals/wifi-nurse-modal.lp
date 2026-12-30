@@ -21,6 +21,23 @@ end
 local function esc(value)
   return plain(value):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"):gsub('"', "&quot;")
 end
+-- Station, sys.hosts and rpc.hosts do not spell a MAC the same way
+-- (case, ':'/'-'/'.' separators, "_suffix"): key every lookup on the
+-- bare hex digits, as the device list vendor lookup does.
+local function mac_key(value)
+  local mac = plain(value):match("^[^_]+") or ""
+  return mac:lower():gsub("[^%x]", "")
+end
+-- "Unknown-<MAC>" is a placeholder, not a name: never let it win over
+-- a real HostName, and never show it untranslated.
+local function real_name(value)
+  local name = plain(value):match("^%s*(.-)%s*$") or ""
+  local lower = name:lower()
+  if lower:match("^unknown%-[%x:%-]+$") or lower:match("^sconosciuto%-[%x:%-]+$") then
+    return ""
+  end
+  return name
+end
 local host_names = {}
 do
   local ok, result = pcall(proxy.get, "rpc.hosts.host.")
@@ -28,21 +45,25 @@ do
     local ok2, rows = pcall(content_helper.convertResultToObject, "rpc.hosts.host.", result)
     if ok2 and type(rows) == "table" then
       for _, host in ipairs(rows) do
-        if plain(host.MACAddress) ~= "" then
-          host_names[plain(host.MACAddress):lower()] = {
-            friendly = plain(host.FriendlyName), hostname = plain(host.HostName),
-          }
+        local key = mac_key(host.MACAddress)
+        if key ~= "" then
+          -- Duplicate entries for one MAC must not erase a known name
+          -- with an empty FriendlyName/HostName.
+          local names = host_names[key] or {friendly = "", hostname = ""}
+          if names.friendly == "" then names.friendly = real_name(host.FriendlyName) end
+          if names.hostname == "" then names.hostname = real_name(host.HostName) end
+          host_names[key] = names
         end
       end
     end
   end
 end
-local function display_name(host)
-  local names = host_names[plain(host.MACAddress):lower()] or {}
+local function display_name(mac, sys_hostname)
+  local names = host_names[mac_key(mac)] or {}
   if names.friendly and names.friendly ~= "" then return names.friendly end
-  if plain(host.HostName) ~= "" then return plain(host.HostName) end
+  if real_name(sys_hostname) ~= "" then return real_name(sys_hostname) end
   if names.hostname and names.hostname ~= "" then return names.hostname end
-  return format("%s-%s", T"Unknown", plain(host.MACAddress))
+  return format("%s-%s", T"Unknown", plain(mac):match("^[^_]+") or plain(mac))
 end
 local function format_bytes(value)
   local bytes = tonumber(value)
@@ -102,8 +123,12 @@ end
 -- Hostnames for stations; guest clients need not sit on br-lan.
 local sys_hosts = {}
 for _, host in ipairs(rows("sys.hosts.host.")) do
-  local mac = plain(host.MACAddress):lower()
-  if mac ~= "" and not sys_hosts[mac] then sys_hosts[mac] = host end
+  local key = mac_key(host.MACAddress)
+  if key ~= "" and not sys_hosts[key] then
+    sys_hosts[key] = real_name(host.HostName)
+  elseif key ~= "" and sys_hosts[key] == "" then
+    sys_hosts[key] = real_name(host.HostName)
+  end
 end
 
 -- Disconnected/Authenticated-only entries linger after a station leaves
@@ -141,7 +166,7 @@ for _, ap in ipairs(aps) do
     for _, station in ipairs(rows("rpc.wireless.ap.@" .. ap_name .. ".station.")) do
       local mac = plain(station.paramindex):match("@([^%.]+)")
       if mac and mac:match("^[%x:%-]+$") and is_connected(station) then
-        local key = mac:lower()
+        local key = mac_key(mac)
         if not best[key] then
           best[key] = {station = station, band = band, mac = mac}
           order[#order + 1] = key
@@ -157,7 +182,7 @@ local datarows = {}
 for _, key in ipairs(order) do
   local entry = best[key]
   local station = entry.station
-  local host = sys_hosts[key] or {MACAddress = entry.mac, HostName = ""}
+  local sys_hostname = sys_hosts[key] or ""
   local last_rssi = tonumber(plain(station.last_rssi)) or -100
   local quality, light
   if last_rssi > -41 then
@@ -172,7 +197,7 @@ for _, key in ipairs(order) do
     quality, light = T"Limited. Expect dropouts.", "4"
   end
   datarows[#datarows + 1] = {
-    display_name(host), shown(station.capabilities),
+    display_name(entry.mac, sys_hostname), shown(station.capabilities),
     format_speed(plain(station.tx_phy_rate)), light, quality,
     shown(station.last_rssi), shown(station.av_rssi), shown(station.rssi),
     format_bytes(plain(station.tx_bytes)), format_bytes(plain(station.rx_bytes)),
@@ -197,12 +222,21 @@ local headers = {T"Name", T"Capabilities", T"Max Speed", "", T"Signal Quality",
       ngx.print("<legend>" .. esc(T"WiFi Nurse") .. "</legend><fieldset>")
       ngx.print([[
 <style>
-.nurse-wrap{overflow-x:auto}
-.nurse-table{width:100%;border-collapse:collapse;font-size:13px}
-.nurse-table th,.nurse-table td{padding:8px 10px;text-align:left;vertical-align:top;border-bottom:1px solid rgba(127,127,127,.25);white-space:nowrap}
+.nurse-wrap{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+.nurse-table{width:max-content;min-width:100%;border-collapse:collapse;font-size:13px}
+.nurse-table th,.nurse-table td{padding:8px 10px;text-align:left;vertical-align:top;border-bottom:1px solid rgba(127,127,127,.25);white-space:nowrap;font-weight:normal}
 .nurse-table th{color:#1f7ae0;border-bottom:2px solid rgba(127,127,127,.45)}
-.nurse-table td.nurse-name,.nurse-table td.nurse-caps{white-space:normal;min-width:150px}
-.nurse-table td.nurse-caps{min-width:260px;opacity:.85;line-height:1.5}
+.nurse-table th:nth-child(1){min-width:150px}
+.nurse-table th:nth-child(2){min-width:260px}
+.nurse-table th:nth-child(3){min-width:110px}
+.nurse-table th:nth-child(4){min-width:32px}
+.nurse-table th:nth-child(5){min-width:130px}
+.nurse-table th:nth-child(6),.nurse-table th:nth-child(7){min-width:95px}
+.nurse-table th:nth-child(8){min-width:60px}
+.nurse-table th:nth-child(9),.nurse-table th:nth-child(10){min-width:90px}
+.nurse-table th:nth-child(11){min-width:70px}
+.nurse-table td.nurse-name,.nurse-table td.nurse-caps{white-space:normal;min-width:150px;max-width:220px}
+.nurse-table td.nurse-caps{min-width:260px;max-width:340px;opacity:.85;line-height:1.5}
 </style>
 <div class="nurse-wrap"><table class="nurse-table"><thead><tr>]])
       for _, header in ipairs(headers) do
@@ -217,7 +251,7 @@ local headers = {T"Name", T"Capabilities", T"Max Speed", "", T"Signal Quality",
           '<tr><td class="nurse-name">%s</td><td class="nurse-caps">%s</td><td>%s</td><td>%s</td>'
           .. '<td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>',
           esc(row[1]), esc(row[2]), esc(row[3]),
-          ui_helper.createSimpleLight(row[4] == "1" and "1" or "0", ""),
+          ui_helper.createSimpleLight(row[4], ""),
           esc(row[5]), esc(row[6]), esc(row[7]), esc(row[8]), esc(row[9]), esc(row[10]), esc(row[11])))
       end
       ngx.print("</tbody></table></div>")

@@ -3,6 +3,24 @@
 -- Enable localization
 gettext.textdomain('webui-core')
 
+-- Vendor lookup is an API response, not modal HTML: answer before any output.
+-- Parse only urlencoded POSTs here: get_post_args() must not touch the
+-- multipart file uploads handled below.
+if ngx.req.get_method() == "POST" and ngx.var.content_type
+        and string.match(ngx.var.content_type, "^application/x%-www%-form%-urlencoded") then
+        local post_args = ngx.req.get_post_args()
+        if post_args and post_args.action == "getVendor" then
+                local mac = post_args.mac and string.untaint(tostring(post_args.mac))
+                local vendor = require("vendor_helper").lookup(mac)
+                ngx.status = vendor and ngx.HTTP_OK or ngx.HTTP_NOT_FOUND
+                ngx.header.content_type = "text/plain"
+                ngx.print(vendor or "")
+                -- Error statuses passed to ngx.exit render an HTML error page
+                -- and try to set status/headers after the response was sent.
+                return ngx.exit(ngx.OK)
+        end
+end
+
 local lp = require("web.lp")
 local proxy = require("datamodel")
 local ui_helper = require("web.ui_helper")
@@ -377,17 +395,6 @@ if ngx.req.get_method() == "POST" then
                 ngx.header.content_type = "application/json"
                 ngx.print(require("dkjson").encode(status))
                 return ngx.exit(ngx.HTTP_OK)
-        end
-        if action == "getVendor" then
-                local vendor = require("vendor_helper").lookup(post_args.mac and untaint(tostring(post_args.mac)))
-                if not vendor then
-                        ngx.status = ngx.HTTP_NOT_FOUND
-                        ngx.print("")
-                        return ngx.exit(ngx.HTTP_NOT_FOUND)
-                end
-                ngx.print(vendor)
-                ngx.exit(ngx.HTTP_OK)
-                return
         end
         if action == "rip_keys" or action == "rip_status" then
                 local dkjson = require("dkjson")
