@@ -12,13 +12,31 @@ local message_helper = require("web.uimessage_helper")
 local assistance = require("web.assistance")
 local uci_assistance = "uci.web.assistance."
 local content_assistance = content_helper.convertResultToObject(uci_assistance .. "@.", proxy.get(uci_assistance))
-local timeout = content_assistance[1].timeout
-local secname = content_assistance[1].paramindex
-local assistant = assistance.getAssistant(secname)
+local assistance_entry = (content_assistance and content_assistance[1]) or {}
+local untaint = string.untaint
+local function untaint_value(value)
+    if value == nil or not untaint then
+        return value
+    end
+    return untaint(value)
+end
+local timeout = untaint_value(assistance_entry.timeout) or ""
+local secname = untaint_value(assistance_entry.paramindex)
+local assistant = secname and assistance.getAssistant(secname) or nil
+local assistant_configured = assistant ~= nil
+if not assistant then
+    -- Keep the modal renderable when no assistance section is configured.
+    assistant = {
+        enabled = function() return false end,
+        isPermanentMode = function() return false end,
+        username = function() return untaint_value(assistance_entry.user) or "" end,
+        port = function() return "" end,
+        password = function() return "" end,
+        enable = function() return false, "Remote assistance is not configured" end,
+    }
+end
 local gVChkbox = post_helper.getValidateCheckboxSwitch()
 local format = string.format
-
-local untaint = string.untaint
 
 local mode_map = {
     { "0", T'Temporary' },
@@ -37,30 +55,35 @@ local srp_param_map = {
 }
 
 local function get_srp_from_uci(user)
+    -- Untaint before using values as table keys, otherwise lookups never match.
+    user = untaint_value(user)
     local srp_pair, user_map = {}, {}
     local cfg=proxy.get("uci.web.user.")
     local srp
     if cfg then
         for _, entry in ipairs(cfg) do
-            local name = string.match(entry.path,"%.@([^.]*)%.")
+            local path = untaint_value(entry.path)
+            local param = untaint_value(entry.param)
+            local value = untaint_value(entry.value)
+            local name = path and string.match(path,"%.@([^.]*)%.")
             if name then
-                if entry.param == "name" then
-                    user_map[entry.value] = name
-                elseif srp_param_map[entry.param] and entry.value ~= "" then
+                if param == "name" and value then
+                    user_map[value] = name
+                elseif srp_param_map[param] and value and value ~= "" then
                     srp_pair[name] = srp_pair[name] or {}
-                    srp_pair[name][srp_param_map[entry.param]] = entry.value
+                    srp_pair[name][srp_param_map[param]] = value
                 end
             end
         end
-        srp = srp_pair[user_map[user]]
+        srp = user and srp_pair[user_map[user]] or nil
         if srp and (not srp["salt"] or not srp["verifier"]) then
             srp = nil
         end
     end
-    return srp, user_map[user]
+    return srp, user and user_map[user] or nil
 end
 
-local uci_assist_user = content_assistance[1].user
+local uci_assist_user = untaint_value(assistance_entry.user)
 local uci_assist_srp, uci_assist_user_sec = get_srp_from_uci(uci_assist_user)
 
 local state = assistant:enabled() and "1" or "0"
@@ -73,8 +96,8 @@ if ngx.var.request_method == "POST" then
     if content["action"]=="SAVE" then
 
         local convport = tonumber(content["port"])
-        if content["ra_enabled"] == "1" and ( (content["random_port"] == "1") or (content["port"] == "") or
-                ( convport~= nil and (convport > 0 ) and (convport < 65565 )))then --let's set the port before assist:enable
+        if assistant_configured and content["ra_enabled"] == "1" and ( (content["random_port"] == "1") or (content["port"] == "") or
+                ( convport~= nil and (convport > 0 ) and (convport < 65536 )))then --let's set the port before assist:enable
             if (content["random_port"] == "1") then
                 proxy.set("uci.web.assistance.@remote.port" , "")
             else
@@ -117,7 +140,7 @@ if ngx.var.request_method == "POST" then
             content["mode"] = assistant:isPermanentMode() and "1" or "0"
             password = false
         end
-        if next(helpmsg)==nil then
+        if next(helpmsg)==nil and (newstate ~= "1" or (secname and uci_assist_user_sec)) then
             if newstate=="1" then
                 local assist_user_path_pattern = "uci.web.user.@%s.%s"
                 local assistance_path_pattern = "uci.web.assistance.@%s.%s"
@@ -130,8 +153,8 @@ if ngx.var.request_method == "POST" then
                 assistant._persistent = (content["mode"] == "1")
             end
             if type(password) == 'table' then
-                password.salt = string.untaint(password.salt)
-                password.verifier = string.untaint(password.verifier)
+                password.salt = untaint_value(password.salt)
+                password.verifier = untaint_value(password.verifier)
             end
             state = assistant:enabled() and "1" or "0"
             if state == "1" then
@@ -144,6 +167,9 @@ if ngx.var.request_method == "POST" then
                 error = err
             end
         else
+            if next(helpmsg)==nil then
+                error = "Remote assistance is not configured"
+            end
             content["ra_enabled"] = newstate
         end
     end
@@ -166,7 +192,13 @@ local mapParams = {
     port = "uci.web.assistance.@remote.port",
 }
 
-local content2, helpmsg2 = post_helper.handleQuery(mapParams, mapValid)
+-- Skip the query (and its UCI writes) when assistance is not configured.
+local content2, helpmsg2 = {}, {}
+if assistant_configured then
+    content2, helpmsg2 = post_helper.handleQuery(mapParams, mapValid)
+    content2 = content2 or {}
+    helpmsg2 = helpmsg2 or {}
+end
 
 if not content then
     content = {}

@@ -234,11 +234,14 @@ if not wl_list then
   return ngx.exit(ngx.HTTP_SERVICE_UNAVAILABLE)
 end
 local wls = {}
+local known_aps = {}
 local cur_ssid
 for i,v in ipairs(wl_list) do
   local path = "rpc.wireless.ssid.@" .. v.value
   local values = proxy.get(path .. ".radio" , path .. ".ssid",path .. ".stb", path .. ".ap_display_name")
   if values and values[1] and values[2] and values[3] and values[4] and not isBackhaulOnlyIface(v.value) then
+    local ap_name = match(v.path, "rpc%.wireless%.ap%.@([^%.]+)%.")
+    if ap_name then known_aps[untaint(ap_name)] = true end
     wls[#wls+1] = {
             radio = values[1].value,
             ssid = values[2].value,
@@ -263,13 +266,26 @@ table.sort(wls, function(a,b)
     end
 end)
 
+-- Only APs shown on this page may be named by the client
+local function validatedAclAp(value)
+    if type(value) ~= "string" then return nil end
+    value = untaint(value)
+    return known_aps[value] and value or nil
+end
+
 if ngx.req.get_method() == "POST"  and  ngx.req.get_post_args().action == "set_reg" then
+    local acl_ap = validatedAclAp(ngx.req.get_post_args().curap)
+    if not acl_ap then
+      ngx.header.content_type = "application/json"
+      ngx.status = ngx.HTTP_BAD_REQUEST
+      ngx.print('{ "success":"false" }')
+      ngx.exit(ngx.HTTP_BAD_REQUEST)
+    end
     local content_acl ={
-       state = "rpc.wireless.ap.@"..curap..".acl.state"
+       state = "rpc.wireless.ap.@"..acl_ap..".acl.state"
     }
     content_helper.getExactContent(content_acl)
-    local acl_ap = ngx.req.get_post_args().curap
-    local content_acl_state = format('%s',content_acl["state"])
+    local content_acl_state = format('%s',content_acl["state"] or "")
     if content_acl_state ~= "register" then
       local acl_ap_url1 = format ('rpc.wireless.ap.@%s.acl.mode', acl_ap)
       proxy.set(acl_ap_url1, "register" )
@@ -284,8 +300,19 @@ if ngx.req.get_method() == "POST"  and  ngx.req.get_post_args().action == "set_r
 end
 
 if ngx.req.get_method() == "GET" and ngx.req.get_uri_args().action == "get_reg_status"  then
-    local acl_ap = ngx.req.get_uri_args().curap
-    local reg_status = proxy.get("rpc.wireless.ap.@"..acl_ap..".acl.state")[1].value
+    local acl_ap = validatedAclAp(ngx.req.get_uri_args().curap)
+    if not acl_ap then
+      ngx.status = ngx.HTTP_BAD_REQUEST
+      ngx.print("error")
+      ngx.exit(ngx.HTTP_BAD_REQUEST)
+    end
+    local result = proxy.get("rpc.wireless.ap.@"..acl_ap..".acl.state")
+    local reg_status = result and result[1] and result[1].value
+    if not reg_status then
+      ngx.status = ngx.HTTP_INTERNAL_SERVER_ERROR
+      ngx.print("error")
+      ngx.exit(ngx.HTTP_INTERNAL_SERVER_ERROR)
+    end
     ngx.print(reg_status)
     ngx.exit(ngx.HTTP_OK)
 end

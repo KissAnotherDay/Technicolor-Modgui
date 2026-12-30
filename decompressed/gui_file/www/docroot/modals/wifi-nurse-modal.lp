@@ -59,158 +59,131 @@ local function format_speed(value)
   if mbps == math.floor(mbps) then return format("%d Mbps", mbps) end
   return format("%.1f Mbps", mbps)
 end
---Funtion that gets information of a particular wireless station, the parameter received is the MAC address
-local stationConf = {}
-local getStationData = function(stationMAC)
-		stationConf = {}
-		local stationPath = format("rpc.wireless.ap.@ap0.station.@%s.", stationMAC)
-		stationConf = {
-				state = stationPath .. "state",
-				flags = stationPath .. "flags",
-				capabilities = stationPath .. "capabilities",
-				last_rssi = stationPath .. "last_rssi",
-				rssi = stationPath .. "rssi",
-				av_rssi = stationPath .. "av_rssi",
-				rx_bytes = stationPath .. "rx_bytes",
-				tx_bytes = stationPath .. "tx_bytes",
-				tx_phy_rate = stationPath .. "tx_phy_rate",
-				rx_phy_rate = stationPath .. "rx_phy_rate",
-		}
-
-		local m_status, m_error = content_helper.getExactContent(stationConf)
-
-		stationConf["radio"] = "2.4GHz"
-		return m_status
+-- Discover every AP (main, guest and extra bands) instead of assuming
+-- ap0/ap1. An AP entry names its SSID iface, whose radio gives the real
+-- band through supported_frequency_bands, never the AP index.
+local function rows(path)
+  local ok, result = pcall(proxy.get, path)
+  if not ok or type(result) ~= "table" then return {} end
+  local ok2, converted = pcall(content_helper.convertResultToObject, path, result)
+  return ok2 and type(converted) == "table" and converted or {}
+end
+local function value(path)
+  local ok, result = pcall(proxy.get, path)
+  if ok and type(result) == "table" and result[1] then return plain(result[1].value) end
+  return ""
+end
+local function shown(field)
+  local text = plain(field)
+  return text ~= "" and text or "-"
 end
 
-local getStationData5G = function(stationMAC)
-		stationConf = {}
-		local stationPath = format("rpc.wireless.ap.@ap1.station.@%s.", stationMAC)
-		stationConf = {
-			state = stationPath .. "state",
-			flags = stationPath .. "flags",
-			capabilities = stationPath .. "capabilities",
-			last_rssi = stationPath .. "last_rssi",
-			rssi = stationPath .. "rssi",
-			av_rssi = stationPath .. "av_rssi",
-			rx_bytes = stationPath .. "rx_bytes",
-			tx_bytes = stationPath .. "tx_bytes",
-			tx_phy_rate = stationPath .. "tx_phy_rate",
-			rx_phy_rate = stationPath .. "rx_phy_rate",
-		}
-
-		local m_status, m_error = content_helper.getExactContent(stationConf)
-		stationConf["radio"] = "5GHz"
-		return m_status
+local ssid_radio = {}
+for _, ssid in ipairs(rows("rpc.wireless.ssid.")) do
+  local name = plain(ssid.paramindex):match("@([^%.]+)")
+  if name and plain(ssid.radio) ~= "" then ssid_radio[name] = plain(ssid.radio) end
+end
+local band_by_radio = {}
+local function band_label(radio)
+  if not radio or not radio:match("^[%w_%-]+$") then return "-" end
+  if band_by_radio[radio] == nil then
+    local band = value("rpc.wireless.radio.@" .. radio .. ".supported_frequency_bands")
+    band_by_radio[radio] = band ~= "" and band or "-"
+  end
+  return band_by_radio[radio]
+end
+-- EasyMesh backhaul APs are infrastructure, not client networks.
+local function is_backhaul_only(iface)
+  if not iface:match("^[%w_%-]+$") then return false end
+  local base = "uci.wireless.wifi-iface.@" .. iface .. "."
+  return value(base .. "backhaul") == "1" and value(base .. "fronthaul") ~= "1"
 end
 
-local hosts = proxy.get("sys.hosts.host.")
-local hosts = content_helper.convertResultToObject("sys.hosts.host.",hosts)
+-- Hostnames for stations; guest clients need not sit on br-lan.
+local sys_hosts = {}
+for _, host in ipairs(rows("sys.hosts.host.")) do
+  local mac = plain(host.MACAddress):lower()
+  if mac ~= "" and not sys_hosts[mac] then sys_hosts[mac] = host end
+end
 
-local datarows ={}
-local index = 1
+-- Disconnected/Authenticated-only entries linger after a station leaves
+-- or roams, so they never become rows. Empty state falls back to the
+-- flags/RSSI pair other pages use to spot a live station.
+local function is_connected(station)
+  local state = plain(station.state)
+  if state ~= "" then
+    return state ~= "Disconnected" and state ~= "Authenticated"
+  end
+  local rssi = plain(station.rssi)
+  return plain(station.flags) ~= "" and rssi ~= "" and rssi ~= "0"
+end
+-- Same MAC on several APs: keep the latest association.
+local function is_newer(candidate, current)
+  local cand = tonumber(plain(candidate.last_assoc_timestamp))
+  local cur = tonumber(plain(current.last_assoc_timestamp))
+  if cand and cur and cand ~= cur then return cand > cur end
+  -- assoc_time is association duration: smaller means it joined later.
+  cand, cur = tonumber(plain(candidate.assoc_time)), tonumber(plain(current.assoc_time))
+  if cand and cur and cand ~= cur then return cand < cur end
+  cand = tonumber(plain(candidate.last_rssi)) or -100
+  cur = tonumber(plain(current.last_rssi)) or -100
+  return cand > cur
+end
 
---Only handle the devices that on "br-lan", others will be filtered out.
-for x = 1, #hosts, 1 do
-    if hosts[x].L3Interface == "br-lan" then
-			local n_status
-			--Here the WiFi Nurse info is populated
-			if hosts[x].InterfaceType == "wireless" then
-				n_status= getStationData(hosts[x].MACAddress)
-				if tostring(n_status) == "true" then
-					datarows[index]={}
-					datarows[index][1] = display_name(hosts[x])
-					datarows[index][2] = stationConf["capabilities"]
-					datarows[index][3] = format_speed(stationConf["tx_phy_rate"])
-					datarows[index][4] = "5"
-
-					local lastRSSI = tonumber(stationConf["last_rssi"]) or -100
-					if stationConf["state"] ~= "Disconnected" then
-						if lastRSSI > -41 then
-							datarows[index][5] = T"Excellent"
-							datarows[index][4] = "1"
-						else
-							if lastRSSI > -55 then
-								datarows[index][5] = T"Good"
-								datarows[index][4] = "1"
-							else
-								if lastRSSI > - 71 then
-									datarows[index][5] = T"Ok"
-									datarows[index][4] = "1"
-								else
-									if lastRSSI > - 81 then
-										datarows[index][5] = T"Satisfactoy"
-										datarows[index][4] = "3"
-									else
-										datarows[index][5] = T"Limited. Expect dropouts."
-										datarows[index][4] = "4"
-									end
-								end
-							end
-						end
-					else
-						datarows[index][5] = T"Disconnected"
-						datarows[index][4] = "5"
-					end
-
-					datarows[index][6] = stationConf["last_rssi"]
-					datarows[index][7] = stationConf["av_rssi"]
-					datarows[index][8] = stationConf["rssi"]
-					datarows[index][9] = format_bytes(stationConf["tx_bytes"])
-					datarows[index][10] = format_bytes(stationConf["rx_bytes"])
-					datarows[index][11] = stationConf["radio"]
-					index = index + 1
-				end
-
-				n_status= getStationData5G(hosts[x].MACAddress)
-
-				if tostring(n_status) == "true" then
-					datarows[index]={}
-					datarows[index][1] = display_name(hosts[x])
-					datarows[index][2] = stationConf["capabilities"]
-					datarows[index][3] = format_speed(stationConf["tx_phy_rate"])
-					datarows[index][4] = "5"
-
-					local lastRSSI = tonumber(stationConf["last_rssi"]) or -100
-					if stationConf["state"] ~= "Disconnected" then
-						if lastRSSI > -41 then
-							datarows[index][5] = T"Excellent"
-							datarows[index][4] = "1"
-						else
-							if lastRSSI > -55 then
-								datarows[index][5] = T"Good"
-								datarows[index][4] = "1"
-							else
-								if lastRSSI > - 71 then
-									datarows[index][5] = T"Ok"
-									datarows[index][4] = "1"
-								else
-									if lastRSSI > - 81 then
-										datarows[index][5] = T"Satisfactory"
-										datarows[index][4] = "3"
-									else
-										datarows[index][5] = T"Limited. Expect dropouts."
-										datarows[index][4] = "4"
-									end
-								end
-							end
-						end
-					else
-						datarows[index][5] = T"Disconnected"
-						datarows[index][4] = "5"
-					end
-
-					datarows[index][6] = stationConf["last_rssi"]
-					datarows[index][7] = stationConf["av_rssi"]
-					datarows[index][8] = stationConf["rssi"]
-					datarows[index][9] = format_bytes(stationConf["tx_bytes"])
-					datarows[index][10] = format_bytes(stationConf["rx_bytes"])
-					datarows[index][11] = stationConf["radio"]
-					index = index + 1
-				end
-			end
+local best, order = {}, {}
+local aps = rows("rpc.wireless.ap.")
+table.sort(aps, function(a, b) return plain(a.paramindex) < plain(b.paramindex) end)
+for _, ap in ipairs(aps) do
+  local ap_name = plain(ap.paramindex):match("@([^%.]+)")
+  local iface = plain(ap.ssid)
+  if ap_name and ap_name:match("^[%w_%-]+$") and not is_backhaul_only(iface) then
+    local band = band_label(ssid_radio[iface])
+    for _, station in ipairs(rows("rpc.wireless.ap.@" .. ap_name .. ".station.")) do
+      local mac = plain(station.paramindex):match("@([^%.]+)")
+      if mac and mac:match("^[%x:%-]+$") and is_connected(station) then
+        local key = mac:lower()
+        if not best[key] then
+          best[key] = {station = station, band = band, mac = mac}
+          order[#order + 1] = key
+        elseif is_newer(station, best[key].station) then
+          best[key] = {station = station, band = band, mac = mac}
+        end
+      end
     end
+  end
 end
+
+local datarows = {}
+for _, key in ipairs(order) do
+  local entry = best[key]
+  local station = entry.station
+  local host = sys_hosts[key] or {MACAddress = entry.mac, HostName = ""}
+  local last_rssi = tonumber(plain(station.last_rssi)) or -100
+  local quality, light
+  if last_rssi > -41 then
+    quality, light = T"Excellent", "1"
+  elseif last_rssi > -55 then
+    quality, light = T"Good", "1"
+  elseif last_rssi > -71 then
+    quality, light = T"Ok", "1"
+  elseif last_rssi > -81 then
+    quality, light = T"Satisfactory", "3"
+  else
+    quality, light = T"Limited. Expect dropouts.", "4"
+  end
+  datarows[#datarows + 1] = {
+    display_name(host), shown(station.capabilities),
+    format_speed(plain(station.tx_phy_rate)), light, quality,
+    shown(station.last_rssi), shown(station.av_rssi), shown(station.rssi),
+    format_bytes(plain(station.tx_bytes)), format_bytes(plain(station.rx_bytes)),
+    entry.band,
+  }
+end
+table.sort(datarows, function(a, b)
+  local a_name, b_name = plain(a[1]):lower(), plain(b[1]):lower()
+  if a_name ~= b_name then return a_name < b_name end
+  return plain(a[11]) < plain(b[11])
+end)
 
 local headers = {T"Name", T"Capabilities", T"Max Speed", "", T"Signal Quality",
   T"Last RSSI", T"Avg RSSI", "RSSI", T"Tx Bytes", T"Rx Bytes", T"Band"}

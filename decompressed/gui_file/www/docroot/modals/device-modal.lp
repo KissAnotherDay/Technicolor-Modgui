@@ -228,31 +228,40 @@ if ngx.req.get_method() == "POST" then
       return type(value) == "string" and value or ""
     end
     local hosts = proxy.get("rpc.hosts.host.")
-    hosts = content_helper.convertResultToObject("rpc.hosts.host.", hosts)
-    local saved = false
-    for _, host in ipairs(hosts or {}) do
+    hosts = hosts and content_helper.convertResultToObject("rpc.hosts.host.", hosts) or {}
+    -- Validate every field before writing, so a bad value cannot leave a partial save
+    local updates, status = nil, ngx.HTTP_NOT_FOUND
+    for _, host in ipairs(hosts) do
       if plain(host.MACAddress):lower() == plain(args.mac):lower() then
         local base = "rpc.hosts.host." .. plain(host.paramindex) .. "."
+        updates, status = {}, ngx.HTTP_BAD_REQUEST
         if args.hostname then
           if device_valid.FriendlyName(plain(args.hostname)) then
-            proxy.set(base .. "FriendlyName", plain(args.hostname)); saved = true
-          else saved = false; break end
+            updates[base .. "FriendlyName"] = plain(args.hostname)
+          else updates = nil end
         end
-        local priority = plain(args.priority)
-        if priority == "0" or priority == "1" then
-          proxy.set(base .. "Priority", priority); saved = true
-        elseif args.priority then saved = false; break end
-        if args.devicetype then
+        if updates and args.priority then
+          local priority = plain(args.priority)
+          if priority == "0" or priority == "1" then
+            updates[base .. "Priority"] = priority
+          else updates = nil end
+        end
+        if updates and args.devicetype then
           if device_valid.DeviceType(plain(args.devicetype)) then
-            proxy.set(base .. "DeviceType", plain(args.devicetype)); saved = true
-          else saved = false; break end
+            updates[base .. "DeviceType"] = plain(args.devicetype)
+          else updates = nil end
         end
+        if updates and not next(updates) then updates = nil end
         break
       end
     end
+    -- One set for all fields; a failure is reported, never shown as saved
+    local saved = updates and proxy.set(updates)
+    if updates and not saved then status = ngx.HTTP_INTERNAL_SERVER_ERROR end
     ngx.header.content_type = "text/plain"
+    ngx.status = saved and ngx.HTTP_OK or status
     ngx.print(saved and "ok" or "error")
-    ngx.exit(ngx.HTTP_OK)
+    ngx.exit(ngx.status)
   end
 end
 
@@ -401,7 +410,12 @@ $(document).ready(function () {\
     button.prop("disabled", true).text("...");\
     $.ajax({\
       url: "/modals/device-modal.lp", method: "POST", data: data,\
-      success: function () {\
+      success: function (res) {\
+        if ($.trim(res) !== "ok") {\
+          button.prop("disabled", false).text("✗");\
+          setTimeout(function () { button.text(button.data("label")); }, 1500);\
+          return;\
+        }\
         $.each(fields, function (key, selector) {\
           var input = box.find(selector);\
           input.data("original", input.val());\

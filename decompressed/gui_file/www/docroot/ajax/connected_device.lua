@@ -44,17 +44,19 @@ local devices_filter = function(data)
      return false
   end
 
-  if match(data["L2Interface"], "^wl0") then
+  -- Missing fields must not break dashboard polling for every device.
+  local l2interface = data["L2Interface"] or ""
+  if match(l2interface, "^wl0") then
     data["InterfaceType"] = "Wireless - 2.4GHz"
-  elseif match(data["L2Interface"], "^wl1") then
+  elseif match(l2interface, "^wl1") then
     data["InterfaceType"] = "Wireless - 5GHz"
-  elseif match(data["L2Interface"], "eth*") then
-    data["InterfaceType"] = "Ethernet - " .. data.Port
-  elseif match(data["L2Interface"], "moca*") then
+  elseif match(l2interface, "eth*") then
+    data["InterfaceType"] = "Ethernet - " .. (data.Port or "")
+  elseif match(l2interface, "moca*") then
     data["InterfaceType"] = "MoCA"
   end
 
-  data["FriendlyName"] = data["FriendlyName"]..'<div id="mac_data" style="display:none">'..data["MACAddress"]..'</div>'
+  data["FriendlyName"] = (data["FriendlyName"] or "")..'<div id="mac_data" style="display:none">'..(data["MACAddress"] or "")..'</div>'
   
   return true
 end

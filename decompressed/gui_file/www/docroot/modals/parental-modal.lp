@@ -44,19 +44,19 @@ function siteFilter(site)
 end
 
 local function validateSiteAndDuplicateCheck(value,data,key)
-  local url = string.match(value,"([^%s]+)")
+  local url = value and string.match(value,"([^%s]+)")
   local success, err = validateURL(url,"http")
   value = siteFilter(value)
-  local mac_value = data.devices_mac
+  local mac_value = (data and data.devices_mac) or ""
   mac_value = gsub(mac_value, "[:-]", "")
   local siteName = session:retrieve("parental_site")
   -- session variable duplicateCheck is used as a flag to check if Rules are duplicate
   session:store("duplicateCheck", "")
   if siteName then
     for i, v in ipairs(siteName) do
-      if tonumber(data.index) ~= i then
-        v[1] = gsub(v[1], "[:-]", "")
-        if v[2] == value and mac_value == v[1] then
+      if tonumber(data and data.index) ~= i and type(v) == "table" then
+        local rule_mac = gsub(v[1] or "", "[:-]", "")
+        if v[2] == value and mac_value == rule_mac then
           session:store("duplicateCheck", "true")
           return nil, T"Cannot add the same site for a MAC multiple time"
         end
@@ -226,15 +226,15 @@ local exporting_alert = {
           id = "exporting-msg"
         }
       }
-local text_mac
+local text_mac = ""
 if ngx.var.request_method == "POST" then
-  post_data = ngx.req.get_post_args()
+  local post_data = ngx.req.get_post_args() or {}
   if (post_data.tableid == "URLfilter") and ( post_data.action == "TABLE-MODIFY" or  post_data.action == "TABLE-EDIT"  or  post_data.action == "TABLE-ADD") then
     local text_mac_index = tonumber(post_data.index)
     if  post_data.action == "TABLE-ADD" then
-      text_mac = post_data["devices_mac"]
-    else
-      text_mac = parental_data[text_mac_index][1]
+      text_mac = post_data["devices_mac"] or ""
+    elseif text_mac_index and parental_data and parental_data[text_mac_index] then
+      text_mac = parental_data[text_mac_index][1] or ""
     end
     local isDuplicate = session:retrieve("duplicateCheck")
     for _, mac in ipairs(hosts_mac) do
@@ -249,47 +249,32 @@ if ngx.var.request_method == "POST" then
         break
       end
     end
-    local function get_content_name(parental_options)
+    -- Normalize only after a validated add/modify: edit, invalid and
+    -- duplicate submissions must not write UCI here.
+    local validated = isDuplicate ~= "true" and not parental_options.errmsg
+      and (not parental_helpmsg or next(parental_helpmsg) == nil)
+    if post_data.action ~= "TABLE-EDIT" and validated then
       local objectname = parental_options.objectName
       if post_data.action == "TABLE-MODIFY" then
         objectname = parental_options.changesessionindex
       end
-      return objectname
-    end
-    if post_data.site and post_data.site ~= "" then
-      local url = post_data.site:match("^(.*)/$") or post_data.site
-      if url:match("http") then
-        url = url:match("//([^/]+)")
-        if url:match("www") then
-          url = string.match(url,"%.(%S+)")
+      if objectname and objectname ~= "" then
+        local sets = {}
+        if post_data.device == "all" then
+          sets["uci.parental.URLfilter.@" .. objectname .. ".mac"] = ""
         end
-      elseif url:match("www") then
-        url = url:match("%.([^/]+)")
-      elseif url:match("/") then
-        url = url:match("([^/]+)")
-      else
-        url = string.match(url,"(%S+)")
+        if post_data.site and post_data.site ~= "" then
+          local url = siteFilter(post_data.site:match("^(.*)/$") or post_data.site)
+          if url and url ~= "" then
+            sets["uci.parental.URLfilter.@" .. objectname .. ".site"] = url
+          end
+        end
+        if next(sets) ~= nil then
+          proxy.set(sets)
+          proxy.apply()
+        end
       end
-      proxy.set({ ["uci.parental.URLfilter.@" .. get_content_name(parental_options) .. ".site"] = url})
-      proxy.apply()
     end
-  end
-  local function get_content_name(parental_options)
-    local objectname = parental_options.objectName
-    if post_data.action == "TABLE-MODIFY" then
-       objectname = parental_options.changesessionindex
-    end
-    return objectname
-  end
-  if post_data.device == "all" then
-    proxy.set({ ["uci.parental.URLfilter.@" .. get_content_name(parental_options) .. ".mac"] = ""})
-    proxy.apply()
-  end
-  if post_data.site and post_data.site ~= "" then
-    local url = post_data.site:match("^(.*)/$") or post_data.site
-    url = siteFilter(url)
-    proxy.set({ ["uci.parental.URLfilter.@" .. get_content_name(parental_options) .. ".site"] = url})
-    proxy.apply()
   end
 end
 
