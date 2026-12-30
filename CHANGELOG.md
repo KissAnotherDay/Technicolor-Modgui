@@ -1,6 +1,7 @@
 
 # Unreleased
 
+- Device map and Wi-Fi Nurse tabs rebuilt with grouped layout, readable table and FriendlyName from the device list
 - Fix device priority save, live Ethernet card refresh, ACS period writes, Eco modal model check and other audit bugs
 - Fixed Wi-Fi channel now disables ACS monitoring and periodic rescan
 - Wi-Fi analyzer rescan no longer triggers ACS channel selection on a fixed channel

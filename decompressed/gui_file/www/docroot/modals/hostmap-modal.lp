@@ -14,6 +14,38 @@ local format, print, match = string.format, ngx.print , string.match
 local eth0, eth1, eth2, eth3, wifi, moca0 = {}, {}, {}, {}, {}, {}
 local moca_interface = proxy.get("uci.moca.global.enable")
 
+
+-- FriendlyName edited in the device list lives in rpc.hosts.host.
+local function plain(value)
+  if string.untaint then value = string.untaint(value) end
+  return type(value) == "string" and value or ""
+end
+local function esc(value)
+  return plain(value):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"):gsub('"', "&quot;")
+end
+local host_names = {}
+do
+  local ok, result = pcall(proxy.get, "rpc.hosts.host.")
+  if ok and type(result) == "table" then
+    local ok2, rows = pcall(ch.convertResultToObject, "rpc.hosts.host.", result)
+    if ok2 and type(rows) == "table" then
+      for _, host in ipairs(rows) do
+        if plain(host.MACAddress) ~= "" then
+          host_names[plain(host.MACAddress):lower()] = {
+            friendly = plain(host.FriendlyName), hostname = plain(host.HostName),
+          }
+        end
+      end
+    end
+  end
+end
+local function display_name(host)
+  local names = host_names[plain(host.MACAddress):lower()] or {}
+  if names.friendly ~= "" and names.friendly ~= nil then return names.friendly end
+  if plain(host.HostName) ~= "" then return plain(host.HostName) end
+  if names.hostname ~= "" and names.hostname ~= nil then return names.hostname end
+  return format("%s-%s", T"Unknown", plain(host.MACAddress))
+end
 local function AJAX(ap,path,mac)
   if ap and path and mac then
     local res = proxy.get("rpc.wireless.ap.@" .. ap:untaint() .. ".station.@" .. mac:untaint() ..".rssi")
@@ -50,11 +82,21 @@ if args.isAjax == "1" then
    ngx.exit(ngx.HTTP_OK)
 end
 local function generate_host(HostName,IPAddress,MACAddress,Speed,State,hostpath,wifiDetails,ap)
-   local fade = ""
-   if State == "0" then
-      fade = "fadedtxt"
+   local online = plain(State) == "1"
+   return format("<div class=\"map-host%s\">%s<span class=\"host map-name\" data-host=\"%s\" data-ip=\"%s\" data-MAC=\"%s\" data-speed=\"%s\" data-state=\"%s\" data-wifi=\"%s\" data-hostpath=\"%s\" data-ap=\"%s\">%s</span></div>",
+     online and "" or " map-offline", ui_helper.createSimpleLight(online and "1" or "0", ""),
+     esc(HostName), esc(IPAddress), esc(MACAddress), esc(Speed), esc(State), esc(wifiDetails or "0"),
+     esc(hostpath or "0"), esc(ap or "0"), esc(HostName))
+end
+local function group_html(title, icon, hosts, speed, wifiDetails, ap)
+   local items = {}
+   for _, host in ipairs(hosts) do
+     items[#items + 1] = generate_host(display_name(host), host.IPAddress, plain(host.MACAddress):upper(),
+       speed or host.Speed, host.State, host.path, wifiDetails, ap)
    end
-   return format("<div><span class=\"centertxt host %s\" data-host=\"%s\" data-ip=\"%s\" data-MAC=\"%s\" data-speed=\"%s\" data-state=\"%s\" data-wifi=\"%s\" data-hostpath=\"%s\" data-ap=\"%s\">%s</span></div>",fade,HostName,IPAddress,MACAddress,Speed,State,wifiDetails or "0",hostpath or "0", ap or "0",HostName)
+   if #items == 0 then items[1] = '<div class="map-empty">-</div>' end
+   return format('<div class="map-group"><div class="map-group-title"><i class="%s"></i> %s</div>%s</div>',
+     icon, esc(title), table.concat(items))
 end
 print(ui_helper.createHeader(T"Devices", false, true))
   ngx.print('\
@@ -91,10 +133,6 @@ end
   hosts = ch.convertResultToObject("sys.hosts.host.",hosts)
   local wifiAP = ch.getMatchedContent("rpc.wireless.ap.")
   for _,f in ipairs(hosts) do
-      local displayname = f.HostName
-      if displayname == "" then
-         f.HostName = format("%s%s",T"Unknown",string.upper(f.MACAddress):sub(-6))
-      end
       local intf = f.L2Interface
       if intf == "vlan_eth0" or intf == "eth0" or intf == "eth0_0" then
         eth0[#eth0+1] = f
@@ -112,94 +150,65 @@ end
       end
   end
 
-  html[#html+1]=format("<legend>%s</legend>",T"Ethernet Ports")
-  html[#html+1]="<table class=\"hostmaptable\">"
+  html[#html+1] = [[
+<style>
+.map-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:28px}
+.map-group-title{font-size:17px;color:#1f7ae0;border-bottom:2px solid rgba(127,127,127,.45);padding:8px 2px;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.map-host{display:flex;align-items:center;gap:9px;padding:9px 2px 9px 6px;border-bottom:1px solid rgba(127,127,127,.25)}
+.map-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.map-offline{opacity:.45}.map-empty{padding:9px 2px;opacity:.45}
+.map-section{margin:18px 0 6px}
+</style>]]
+  html[#html+1]=format("<legend class=\"map-section\"><i class=\"fa fa-sitemap\"></i> %s</legend>",T"Ethernet Ports")
+  html[#html+1]='<div class="map-columns">'
+  html[#html+1]=group_html(T"Port 1", "fa fa-sitemap", eth0, ethstate["eth0"])
+  html[#html+1]=group_html(T"Port 2", "fa fa-sitemap", eth1, ethstate["eth1"])
+  html[#html+1]=group_html(T"Port 3", "fa fa-sitemap", eth2, ethstate["eth2"])
+  html[#html+1]=group_html(T"Port 4", "fa fa-sitemap", eth3, ethstate["eth3"])
   if moca_interface then
-    html[#html+1]=format("<tr class=\"grey\"><td class=\"centertxt centertitle\">%s</td><td class=\"centertxt centertitle\">%s</td><td class=\"centertxt centertitle\">%s</td><td class=\"centertxt centertitle\">%s</td><td class=\"centertxt centertitle\">%s</td></tr>",T"Port 1",T"Port 2",T"Port 3",T"Port 4",T"MoCA")
-  else
-    html[#html+1]=format("<tr class=\"grey\"><td class=\"centertxt centertitle\">%s</td><td class=\"centertxt centertitle\">%s</td><td class=\"centertxt centertitle\">%s</td><td class=\"centertxt centertitle\">%s</td></tr>",T"Port 1",T"Port 2",T"Port 3",T"Port 4")
+    html[#html+1]=group_html("MoCA", "fa fa-sitemap", moca0, ethstate["moca0"])
   end
-  html[#html+1]="<tr>"
-  --ETH0
-  html[#html+1]="<td class=\"twentyfive\">"
-  for x=1, #eth0, 1 do
-      html[#html+1] = generate_host(eth0[x].HostName, eth0[x].IPAddress, eth0[x].MACAddress:upper(), ethstate["eth0"], eth0[x].State, eth0[x].path)
-  end
-  html[#html+1]="</td>"
-  --ETH1
-  html[#html+1]="<td class=\"twentyfive\">"
-  for x=1, #eth1, 1 do
-      html[#html+1] = generate_host(eth1[x].HostName, eth1[x].IPAddress, eth1[x].MACAddress:upper(), ethstate["eth1"], eth1[x].State, eth1[x].path)
-  end
-  html[#html+1]="</td>"
-  --ETH2
-  html[#html+1]="<td class=\"twentyfive\">"
-  for x=1, #eth2, 1 do
-      html[#html+1] = generate_host(eth2[x].HostName, eth2[x].IPAddress, eth2[x].MACAddress:upper(), ethstate["eth2"], eth2[x].State, eth2[x].path)
-  end
-  html[#html+1]="</td>"
-  --ETH3
-  html[#html+1]="<td class=\"twentyfive\">"
-  for x=1, #eth3, 1 do
-      html[#html+1] = generate_host(eth3[x].HostName, eth3[x].IPAddress, eth3[x].MACAddress:upper(), ethstate["eth3"], eth3[x].State, eth3[x].path)
-  end
-  html[#html+1]="</td>"
-  --MoCA
-  html[#html+1]="<td class=\"twentyfive\">"
-  for x=1, #moca0 do
-      html[#html+1] = generate_host(moca0[x].HostName, moca0[x].IPAddress, moca0[x].MACAddress:upper(), ethstate["moca0"], moca0[x].State, moca0[x].path)
-  end
-  html[#html+1]="</td></tr></table><br/>"
+  html[#html+1]='</div>'
   --WIFI
-  --Wireless
   local wifiintf = proxy.get("uci.wireless.wifi-iface.")
-  wifiintf = ch.convertResultToObject("uci.wireless.wifi-iface.",wifiintf)
+  wifiintf = ch.convertResultToObject("uci.wireless.wifi-iface.",wifiintf) or {}
   local wifiintf_extra = proxy.get("rpc.wireless.ssid.")
-  wifiintf_extra = ch.convertResultToObject("rpc.wireless.ssid.",wifiintf_extra)
-  local paramindex = {}
-  local apindex = {}
-  local wifispan = 100 / #wifiintf
-  html[#html+1]=format("<script>$(\".wifilist\").css({\"width\":\"%s%s\"})</script>",wifispan,"%")
-  html[#html+1]=format("<legend>%s</legend>",T"Wireless Networks")
-  html[#html+1]="<table class=\"hostmaptable\">"
-  html[#html+1]="<tr class=\"grey\">"
+  wifiintf_extra = ch.convertResultToObject("rpc.wireless.ssid.",wifiintf_extra) or {}
+  html[#html+1]=format("<legend class=\"map-section\"><i class=\"fa fa-wifi\"></i> %s</legend>",T"Wireless Networks")
+  html[#html+1]='<div class="map-columns">'
   for x=1, #wifiintf, 1 do
-      local disabled, radio = "","2.4GHz"
-      paramindex[x] = wifiintf[x].paramindex
+      local radio = "2.4GHz"
+      local paramindex = plain(wifiintf[x].paramindex)
+      local ap
       for k,v in pairs(wifiAP) do
-           if paramindex[x]:sub(2) == v["ssid"] then
-              apindex[x] = v["path"]:match("@(.+)%.")
+           if paramindex:sub(2) == plain(v["ssid"]) then
+              ap = plain(v["path"]):match("@(.+)%.")
            end
       end
-      if wifiintf[x].state == "0" then disabled = "wifidisabled" end
       if wifiintf[x].device ~= "radio_2G" then radio = "5GHz" end
-      if wifiintf[x].ssid == "" then
+      if plain(wifiintf[x].ssid) == "" then
          for k, v in pairs (wifiintf_extra) do
-            if wifiintf[x].paramindex == v.paramindex then
+            if paramindex == plain(v.paramindex) then
                     wifiintf[x].ssid = v.ssid
             end
          end
       end
       -- Check if the ssid has an ap_display_name, if so, display that instead
-      local display_ssid = wifiintf[x].ssid
-      if wifiintf[x].ap_display_name ~= nil and wifiintf[x].ap_display_name ~= "" then
-          display_ssid = wifiintf[x].ap_display_name
+      local display_ssid = plain(wifiintf[x].ssid)
+      if plain(wifiintf[x].ap_display_name) ~= "" then
+          display_ssid = plain(wifiintf[x].ap_display_name)
       elseif wifiintf[x].stb == "1" then
           display_ssid = "IPTV"
       end
-      html[#html+1]=format("<td class=\"centertxt centertitle %s wifilist\">%s (%s)</td>",disabled, display_ssid, radio)
-  end
-  html[#html+1]="</tr><tr>"
-  for x=1, #paramindex, 1 do
-      html[#html+1]="<td class=\"twentyfive wifilist\">"
+      local members = {}
       for y=1, #wifi, 1 do
-         if paramindex[x]:sub(2) == wifi[y].L2Interface then
-            html[#html+1] = generate_host(wifi[y].HostName, wifi[y].IPAddress, wifi[y].MACAddress, wifi[y].Speed, wifi[y].State, wifi[y].path, "1",apindex[x])
+         if paramindex:sub(2) == plain(wifi[y].L2Interface) then
+            members[#members + 1] = wifi[y]
          end
       end
-      html[#html+1]="</td>"
+      html[#html+1]=group_html(format("%s (%s)", display_ssid, radio), "fa fa-wifi", members, nil, "1", ap)
   end
-  html[#html+1]="</tr></table>"
+  html[#html+1]='</div>'
   print(html)
   ngx.print('\
 </fieldset>\
