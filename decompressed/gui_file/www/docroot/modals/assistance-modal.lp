@@ -287,32 +287,32 @@ ngx.print('\
 \
 <script type="text/javascript" >\
 \
-	$.getScript("/js/srp-min.js");\
-\
-	var oldhandler;\
-	$.each($._data(document, "events"), function(i, event){\
-		$.each(event, function(i, handler){\
-			if(handler["selector"] == "#save-config"){\
-				oldhandler = handler[\'handler\'];\
-			}\
-		});\
-	});\
-	$(document).off("click", "#save-config");\
-    $("#save-config").on("click", function (event) {\
-        var user = "'); ngx.print( assistant:username() ); ngx.print('";\
-        var password = $(\'input[name="password"]\').val();\
-		var port = $(\'input[name="port"]\').val();\
-\
-        if(password != "" ) {\
-             var srp = new SRP();\
-             srp.generateSaltAndVerifierTheCallback(user, password, function(salt, verifier) {\
-                 $(\'input[name="salt"]\').val(salt);\
-                 $(\'input[name="verifier"]\').val(verifier);\
-                 $(\'input[name="password"]\').val(""); // clean that up no need to send it over the air\
-				oldhandler();\
-             });\
-        } else oldhandler();\
-    });\
+\t// Intercept save only to derive SRP values; keep the global save handler intact\
+\t// so reopening this modal never leaves saving broken until a page refresh.\
+\tif (window.__assistanceSaveCapture) document.removeEventListener("click", window.__assistanceSaveCapture, true);\
+\twindow.__assistanceSaveCapture = function (event) {\
+\t\tif (!event.target.closest || !event.target.closest("#save-config")) return;\
+\t\tif (window.__assistanceSaveBypass) { window.__assistanceSaveBypass = false; return; }\
+\t\tvar form = document.querySelector(".modal form");\
+\t\tif (!form || form.getAttribute("action") !== "modals/assistance-modal.lp") return;\
+\t\tvar passwordInput = form.querySelector(\'input[name="password"]\');\
+\t\tvar password = passwordInput ? passwordInput.value : "";\
+\t\tif (!password) return;\
+\t\tevent.preventDefault();\
+\t\tevent.stopPropagation();\
+\t\tvar user = "'); ngx.print( assistant:username() ); ngx.print('";\
+\t\tvar proceed = function () {\
+\t\t\tnew SRP().generateSaltAndVerifierTheCallback(user, password, function (salt, verifier) {\
+\t\t\t\tform.querySelector(\'input[name="salt"]\').value = salt;\
+\t\t\t\tform.querySelector(\'input[name="verifier"]\').value = verifier;\
+\t\t\t\tpasswordInput.value = "";\
+\t\t\t\twindow.__assistanceSaveBypass = true;\
+\t\t\t\tdocument.querySelector("#save-config").click();\
+\t\t\t});\
+\t\t};\
+\t\tif (window.SRP) proceed(); else $.getScript("/js/srp-min.js", proceed);\
+\t};\
+\tdocument.addEventListener("click", window.__assistanceSaveCapture, true);\
 </script>\
 \
 '); 

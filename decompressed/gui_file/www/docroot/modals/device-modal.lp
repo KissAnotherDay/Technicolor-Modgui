@@ -459,18 +459,19 @@ $(document).ready(function () {\
       data: { action: "getVendor", mac: item.mac, CSRFtoken: $("meta[name=CSRFtoken]").attr("content") },\
       success: function (data) {\
         var vendor = $.trim(data);\
-        if (!vendor || vendor.length > 100 || vendor.charAt(0) === "<") vendor = "Unknown";\
+        if (!vendor || vendor.length > 100 || vendor.charAt(0) === "<") vendor = "";\
         cache[item.mac] = vendor;\
         show(item, vendor);\
       },\
-      error: function () { show(item, "Error"); },\
+      error: function () { show(item, ""); },\
       complete: function () { setTimeout(next, 600); }\
     });\
   }\
 \
   $(".dev-vendor").each(function () {\
-    var mac = $(this).data("mac");\
-    if (!/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(mac)) return;\
+    var mac = String($(this).data("mac") || "").split("_")[0].trim().toLowerCase().replace(/-/g, ":").replace(/[.]/g, "");\
+    if (/^[0-9a-f]{12}$/.test(mac)) mac = mac.replace(/(..)/g, "$1:").slice(0, -1);\
+    if (!/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/.test(mac)) return;\
     var item = { mac: mac, div: $(this), name: $() };\
     // random/private MAC (typical of phones): there is no vendor to look up\
     if (/^.[26ae]/i.test(mac)) show(item, "Private MAC");\

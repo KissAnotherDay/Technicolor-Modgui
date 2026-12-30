@@ -379,14 +379,18 @@ if ngx.req.get_method() == "POST" then
                 return ngx.exit(ngx.HTTP_OK)
         end
         if action == "getVendor" then
-                -- Validate MAC server-side before any shell use
-                local mac = post_args.mac and untaint(tostring(post_args.mac)):gsub('_.*', '') or ""
+                -- Normalize and validate MAC server-side before any shell use
+                local mac = post_args.mac and untaint(tostring(post_args.mac)) or ""
+                mac = mac:gsub('_.*', ''):gsub('^%s+', ''):gsub('%s+$', ''):lower():gsub('-', ':'):gsub('%.', '')
+                if mac:match("^%x%x%x%x%x%x%x%x%x%x%x%x$") then
+                        mac = mac:gsub("(%x%x)", "%1:"):sub(1, -2)
+                end
                 if not mac:match("^%x%x:%x%x:%x%x:%x%x:%x%x:%x%x$") then
                         ngx.status = ngx.HTTP_BAD_REQUEST
                         ngx.print("")
                         return ngx.exit(ngx.HTTP_BAD_REQUEST)
                 end
-                ngx.print(call_popen(untaint("! grep -q " .. mac .. " /tmp/mac_cache && (curl -fksm 2 https://api.maclookup.app/v2/macs/" .. mac .. "/company/name >> /tmp/mac_cache && echo '|" .. mac .. "' >> /tmp/mac_cache); grep " .. mac .. " /tmp/mac_cache | cut -d'|' -f1"), "r"))
+                ngx.print(call_popen(untaint("! grep -qi " .. mac .. " /tmp/mac_cache && (curl -fksm 2 https://api.maclookup.app/v2/macs/" .. mac .. "/company/name >> /tmp/mac_cache && echo '|" .. mac .. "' >> /tmp/mac_cache); grep -i " .. mac .. " /tmp/mac_cache | cut -d'|' -f1"), "r"))
                 ngx.exit(ngx.HTTP_OK)
                 return
         end

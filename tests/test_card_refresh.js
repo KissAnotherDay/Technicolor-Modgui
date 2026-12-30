@@ -26,7 +26,9 @@ let handler, complete, failure, replaced = [], requests = 0, reloads = 0, inDom 
 const originalParent = {replaceWith: data => replaced.push(['original', data])};
 const cardElement = {};
 let lastCardClicked = {0: cardElement, find: () => ({data: () => '/modals/wanservices-modal.lp'}), parent: () => originalParent};
-$ = selector => selector === document ? {on: (event, target, callback) => {handler = callback;}} : {hasClass: () => true};
+$ = selector => selector === document ? {on: (event, target, callback) => {handler = callback;}} : {hasClass: () => true, length: 0, remove() {}};
+let modalOpening = true;
+function m() {}
 $.get = (url, callback) => {requests++; complete = callback; return {fail: callback => {failure = callback;}};};
 $.contains = (root, element) => inDom && element === cardElement;
 const document = {body: {}}, window = {location: {reload: () => {reloads++;}}};

@@ -1,6 +1,7 @@
 
 # Unreleased
 
+- Fix vendor names showing Error and modal save/clicks after closing a card modal
 - Validate MAC address in vendor lookup to prevent command injection
 - Fix medium audit bugs: parental/assistance modal guards, connected device nil fields, honest device save, wireless AP whitelist, hostmap AJAX validation and invisible devices, Wi-Fi Nurse guest/6 GHz stations
 - Device map and Wi-Fi Nurse tabs rebuilt with grouped layout, readable table and FriendlyName from the device list
