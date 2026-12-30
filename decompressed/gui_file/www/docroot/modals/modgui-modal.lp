@@ -379,18 +379,13 @@ if ngx.req.get_method() == "POST" then
                 return ngx.exit(ngx.HTTP_OK)
         end
         if action == "getVendor" then
-                -- Normalize and validate MAC server-side before any shell use
-                local mac = post_args.mac and untaint(tostring(post_args.mac)) or ""
-                mac = mac:gsub('_.*', ''):gsub('^%s+', ''):gsub('%s+$', ''):lower():gsub('-', ':'):gsub('%.', '')
-                if mac:match("^%x%x%x%x%x%x%x%x%x%x%x%x$") then
-                        mac = mac:gsub("(%x%x)", "%1:"):sub(1, -2)
-                end
-                if not mac:match("^%x%x:%x%x:%x%x:%x%x:%x%x:%x%x$") then
-                        ngx.status = ngx.HTTP_BAD_REQUEST
+                local vendor = require("vendor_helper").lookup(post_args.mac and untaint(tostring(post_args.mac)))
+                if not vendor then
+                        ngx.status = ngx.HTTP_NOT_FOUND
                         ngx.print("")
-                        return ngx.exit(ngx.HTTP_BAD_REQUEST)
+                        return ngx.exit(ngx.HTTP_NOT_FOUND)
                 end
-                ngx.print(call_popen(untaint("! grep -qi " .. mac .. " /tmp/mac_cache && (curl -fksm 2 https://api.maclookup.app/v2/macs/" .. mac .. "/company/name >> /tmp/mac_cache && echo '|" .. mac .. "' >> /tmp/mac_cache); grep -i " .. mac .. " /tmp/mac_cache | cut -d'|' -f1"), "r"))
+                ngx.print(vendor)
                 ngx.exit(ngx.HTTP_OK)
                 return
         end

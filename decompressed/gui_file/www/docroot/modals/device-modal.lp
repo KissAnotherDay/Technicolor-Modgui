@@ -455,12 +455,12 @@ $(document).ready(function () {\
     $.ajax({\
       url: "/modals/modgui-modal.lp?auto_update=true",\
       method: "POST",\
-      timeout: 5000,\
+      timeout: 8000,\
       data: { action: "getVendor", mac: item.mac, CSRFtoken: $("meta[name=CSRFtoken]").attr("content") },\
       success: function (data) {\
         var vendor = $.trim(data);\
         if (!vendor || vendor.length > 100 || vendor.charAt(0) === "<") vendor = "";\
-        cache[item.mac] = vendor;\
+        if (vendor) cache[item.mac] = vendor;\
         show(item, vendor);\
       },\
       error: function () { show(item, ""); },\
