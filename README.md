@@ -1,7 +1,12 @@
-[![Donate](https://img.shields.io/badge/Donate-PayPal-green.svg)](https://www.paypal.me/AnsuelS) [![License](https://img.shields.io/github/license/Ansuel/tch-nginx-gui.svg?style=flat)](https://github.com/Ansuel/tch-nginx-gui/blob/master/LICENSE) [![Build](https://github.com/Ansuel/tch-nginx-gui/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/Ansuel/tch-nginx-gui/actions/workflows/build.yml) [![Lastest Release](https://img.shields.io/github/release/Ansuel/tch-nginx-gui/all.svg?style=flat&label=DEV%20version)](https://github.com/Ansuel/tch-nginx-gui/releases) [![Stable Release](https://img.shields.io/github/release/Ansuel/tch-nginx-gui.svg?style=flat&label=STABLE%20version)](https://github.com/Ansuel/tch-nginx-gui/releases)
+[![License](https://img.shields.io/github/license/KissAnotherDay/Technicolor-Modgui.svg?style=flat)](https://github.com/KissAnotherDay/Technicolor-Modgui/blob/master/LICENSE) [![Build](https://github.com/KissAnotherDay/Technicolor-Modgui/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/KissAnotherDay/Technicolor-Modgui/actions/workflows/build.yml) [![Lastest Release](https://img.shields.io/github/release/KissAnotherDay/Technicolor-Modgui/all.svg?style=flat&label=DEV%20version)](https://github.com/KissAnotherDay/Technicolor-Modgui/releases) [![Stable Release](https://img.shields.io/github/release/KissAnotherDay/Technicolor-Modgui.svg?style=flat&label=STABLE%20version)](https://github.com/KissAnotherDay/Technicolor-Modgui/releases)
+
+<h2>Technicolor Modgui — Esposito fork</h2>
+
+<p>This repository is a <strong>fork of <a href="https://github.com/Ansuel/tch-nginx-gui">Ansuel/tch-nginx-gui</a></strong>, the original Technicolor Modgui project. All credit for the original GUI goes to Ansuel and its contributors. This fork adds DGA4331 support, new cards, wireless fixes and UI improvements, and is maintained independently.</p>
 
 <h3><strong>This is a highly modified and universal version of the GUI installed on all Technicolor Modem/Routers compatibile with (and probably not only):</strong></h3>
   <ul>
+  <li>DGA4331 / VCNT-3 (Wi-Fi 6)</li>
   <li>DGA4132 / VBNT-S</li>
   <li>DGA4131 / VBNT-O</li>
   <li>DGA4130 / VBNT-K</li>
@@ -37,9 +42,14 @@ with many fixes and new features like:
 <li>Spoofing of firmware version to bypass CWMP controls</li>
 <li>Select many skins for the GUI, like the Fritz!Box one</li>
 <li>Install extensions like: Telstra Basic GUI, LuCI, Transmission, Aria2, Adblock, rsyncd, Ookla Speedtest, OpenSpeedTest, AdGuard Home, WireGuard, OpenVPN and Tailscale on TUN-capable firmware, DumaOS on ARMv7 gateways, and the legacy L2TP/IPsec VPN server</li>
+<li>Ethernet card with live port status and speed selection (Auto/10/100 Mbps)</li>
+<li>Wi-Fi 6 info section in the Wireless modal on ax devices</li>
+<li>Grouped connected devices view with vendor, signal and in-place editing</li>
+<li>Fixed Wi-Fi channel stays fixed: ACS monitoring disabled on fixed channels</li>
+<li>Italian and English UI, updated themes</li>
+<li>clear_cache cron and fastfetch included</li>
 <li>And many others...</li>
 </ul>
-<p><strong>You can help the development of this GUI by reporting issues or suggesting improvements.</strong><br /><strong>All the infomation can be found here and on the ilpuntotecnico forum (https://www.ilpuntotecnico.com/forum) (To write on this forum you need to write in the presentation section after the first login).</strong></p>
 
 <h2><strong>Basic installation instructions for the latest Stable release:</strong></h2>
 
@@ -57,33 +67,50 @@ General GUI Topic: https://www.ilpuntotecnico.com/forum/index.php/topic,81461.0.
 <h3>Then execute these commands (Active WAN/Internet connection required):</h3>
 
 ```
-curl -kfL https://github.com/Ansuel/tch-nginx-gui/releases/latest/download/GUI.tar.bz2 --output /tmp/GUI.tar.bz2
+curl -kfL https://github.com/KissAnotherDay/Technicolor-Modgui/releases/latest/download/GUI.tar.bz2 --output /tmp/GUI.tar.bz2
 bzcat /tmp/GUI.tar.bz2 | tar -C / -xvf -
 /etc/init.d/rootdevice force
 ```
 
-You can find all of the autobuilt GUI versions at this link: https://github.com/Ansuel/tch-nginx-gui/releases
+No Internet/WAN on the device? Download `GUI.tar.bz2` manually, copy it to `/tmp` via SCP, then run:
 
-If you get an error during the download process or you have no Internet/WAN connection on the device, just manually download the GUI.tar.bz2 file and put in /tmp folder via SCP then execute the other (non curl) commands listed above.
+```
+bzcat /tmp/GUI.tar.bz2 | tar -C / -xvf -
+/etc/init.d/rootdevice force
+```
 
-If you find a bug, please report it using GitHub's Issue feature making sure you attach a photo and the log (Run: logread).
-If you upload config files, please remove your personal details including your public IP and MAC.
-In the future there will be a button/command in the GUI to generate a debug file.
 
-Stats:
-<img src="https://i.ibb.co/XjhF629/modemstats.jpg">
 
-Cards:
-<img src="https://i.ibb.co/5BDrRnx/odemcards.jpg">
+## What's new in this fork
 
-<h2><strong>Donation</strong></h2>
+This fork is maintained and tested on a **DGA4331 (VCNT-3, Damson 19.4)** and keeps full compatibility with the other Technicolor gateways listed above. Recent work includes:
 
-If you want to donate to the developer of this modified gui use the button below
+### Dashboard and cards
+- **Ethernet card** with live per-port link status (refreshes every 5 seconds, no page reload), negotiated speed, configured speed and a modal to force Auto / 10 / 100 Mbps per port with duplex selection. Returning to Auto renegotiates gigabit correctly.
+- **Grouped connected devices**: Wi-Fi 2.4 GHz, Wi-Fi 5 GHz and Ethernet columns with online status, vendor name, signal, PHY rate, IP/MAC details and in-place editing of hostname, priority and device type without closing the modal.
+- **Modem card** shows live CPU usage percent, refreshed every 3 seconds from the same source as the System resources chart.
+- **QoS, DNS, Eco and other cards** with fixed Italian translations and theme compatibility across all bundled themes.
 
-[![paypal](https://www.paypalobjects.com/en_US/i/btn/btn_donateCC_LG.gif)](https://www.paypal.me/AnsuelS)
+### Wireless
+- **Unlocked and stable channels**: fixed channels stay exactly where you set them. ACS monitoring and periodic rescan are disabled on fixed channels, so the radio never moves on its own; Auto mode restores full ACS behaviour.
+- **DFS channels usable at full legal power**: on DGA4331, fixed channel 112 at 80 MHz unlocks the highest legal transmit power without regulatory bypass.
+- **Wi-Fi 6 info section** inside the Wireless modal on 802.11ax devices: per-radio standard, supported standards, channel, channel width, PHY/max PHY rate, client counts by generation (ax/ac/n), traffic and error percentage.
+- **Fixed channel stays fixed**: setting a fixed Wi-Fi channel disables ACS monitoring and periodic rescan so the radio is never moved by interference checks; returning to Auto restores ACS.
+- EasyMesh `frequency_bands` fix for split-band radios.
+- WPA3 password field and validation fixes, Wi-Fi standard minimum-mode cleanup, WiFi NSC switch on DGA4331.
 
-## Continuous integration
+### System and maintenance
+- `clear_cache` installed by default with a cron job every 2 hours, plus shell aliases and `fastfetch` at SSH login.
+- On DGA4331, unused services (mobiled, opticald, lxc, mmpbxd) are disabled once at first install to recover RAM; manually re-enabling them is respected by later updates.
+- GUI updates, changelog and xDSL driver downloads point to this repository.
+- Italian and English UI only, with updated translations.
+- Many crash and robustness fixes across modals and cards: diagnostics, IPv6 LAN save, wireless ACL, device lookups, static-IP internet card, user management, Custom DNS and Speed Test registration.
 
-Builds and releases run with GitHub Actions. See the [setup and manual build instructions](docs/github-actions.md).
+## Dashboard
 
-The Extensions card includes architecture-aware installation and service controls. See the [extension compatibility and safety notes](docs/extensions.md).
+<img src="dashboard.png">
+
+## Notes
+
+- A fixed Wi-Fi channel on DFS bands (for example channel 112 at 80 MHz) gives the highest legal transmit power on DGA4331 without any regulatory bypass. The GUI intentionally blocks TX power overrule on this model because it can cause a boot loop.
+- Always keep a configuration backup before installing or updating the GUI.
