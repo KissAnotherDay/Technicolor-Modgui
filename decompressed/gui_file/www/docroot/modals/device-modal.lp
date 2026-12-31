@@ -318,12 +318,18 @@ end
             esc(option[1]), host.type == option[1] and " selected" or "", esc(option[2]))
         end
         details[#details + 1] = string.format(
-          '<div class="dev-edit" data-mac="%s">'
+          '<div class="dev-detail"><span>%s</span><span class="dev-value dev-hostname-text">%s</span></div>'
+          .. '<div class="dev-detail"><span>%s</span><span class="dev-value dev-priority-text">%s</span></div>',
+          esc(T"Hostname"), esc(host.name ~= "" and host.name or row[2]),
+          esc(T"Priority"), esc(host.priority == "1" and T"Priority" or T"Normal"))
+        details[#details + 1] = string.format(
+          '<div class="dev-edit" data-mac="%s" data-normal="%s" data-priority-label="%s">'
           .. '<div class="dev-detail"><span>%s</span><input type="text" class="dev-hostname" value="%s" data-original="%s"></div>'
           .. '<div class="dev-detail"><span>%s</span><select class="dev-priority" data-original="%s"><option value="0"%s>%s</option><option value="1"%s>%s</option></select></div>'
           .. '<div class="dev-detail"><span>%s</span><select class="dev-type" data-original="%s">%s</select></div>'
           .. '<button type="button" class="btn dev-save" data-label="%s">%s</button></div>',
-          esc(row[4]), esc(T"Hostname"), esc(host.name ~= "" and host.name or row[2]), esc(host.name ~= "" and host.name or row[2]),
+          esc(row[4]), esc(T"Normal"), esc(T"Priority"),
+          esc(T"Hostname"), esc(host.name ~= "" and host.name or row[2]), esc(host.name ~= "" and host.name or row[2]),
           esc(T"Priority"), esc(host.priority == "1" and "1" or "0"), host.priority ~= "1" and " selected" or "", esc(T"Normal"),
           host.priority == "1" and " selected" or "", esc(T"Priority"),
           esc(T"Device Type"), esc(host.type or ""), table.concat(type_options), esc(T"Save"), esc(T"Save"))
@@ -352,14 +358,16 @@ end
 .dev-item{border-bottom:1px solid rgba(127,127,127,.25)}
 .dev-item summary{display:flex;align-items:center;gap:9px;padding:11px 2px;cursor:pointer;list-style:none}
 .dev-item summary::-webkit-details-marker{display:none}
-.dev-item summary:after{content:"▾";margin-left:auto;opacity:.6}
+.dev-item summary:after{content:"▾";opacity:.6}
 .dev-item[open] summary:after{content:"▴"}
 .dev-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dev-ip{opacity:.55;font-size:12px}
 .dev-offline{opacity:.45}
-.dev-pencil{opacity:.55;font-size:12px}
+.dev-pencil{opacity:.55;font-size:13px;margin-left:auto;padding:4px;cursor:pointer}
+.dev-pencil:hover{opacity:1}
 .dev-vendor{display:block;opacity:.55;font-size:12px}
-.dev-edit{margin-top:8px}
+.dev-edit{display:none;margin-top:8px}
+.dev-edit.open{display:block}
 .dev-edit input,.dev-edit select{max-width:190px}
 .dev-save{margin-top:6px}
 .dev-details{padding:2px 2px 12px 20px}
@@ -384,6 +392,13 @@ end
 </div>\
 <script>\
 $(document).ready(function () {\
+  $(".dev-pencil").on("click", function (event) {\
+    event.preventDefault();\
+    event.stopPropagation();\
+    var item = $(this).closest(".dev-item");\
+    item.prop("open", true);\
+    item.find(".dev-edit").toggleClass("open");\
+  });\
   $(".dev-save").on("click", function () {\
     var button = $(this);\
     var box = button.closest(".dev-edit");\
@@ -407,8 +422,13 @@ $(document).ready(function () {\
           input.data("original", input.val());\
         });\
         if (data.hostname) {\
-          var name = box.closest(".dev-item").find(".dev-name");\
-          name.contents().first().replaceWith(document.createTextNode(data.hostname));\
+          var item = box.closest(".dev-item");\
+          item.find(".dev-name").contents().first().replaceWith(document.createTextNode(data.hostname));\
+          item.find(".dev-hostname-text").text(data.hostname);\
+        }\
+        if (data.priority !== undefined) {\
+          box.closest(".dev-item").find(".dev-priority-text")\
+            .text(data.priority === "1" ? box.data("priority-label") : box.data("normal"));\
         }\
         button.prop("disabled", false).text("✓");\
         setTimeout(function () { button.text(button.data("label")); }, 1500);\

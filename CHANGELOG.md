@@ -1,6 +1,9 @@
 
 # Unreleased
 
+- Keep the clear_cache cron job right below the checkver one at installation, preserving existing schedules
+- Remove the christmas_tree LED script
+- Device list: edit fields stay hidden behind a pencil icon, values shown as text
 - Remove the Asterisk PBX and NFC cards with their modals, mappings and GUI backend; extensions (including Voipblock) and telephony are unchanged
 - Fix modal save/clicks after closing a card modal
 - Device map and Wi-Fi Nurse tabs rebuilt with grouped layout, readable table and FriendlyName from the device list

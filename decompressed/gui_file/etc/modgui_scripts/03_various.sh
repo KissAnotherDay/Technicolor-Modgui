@@ -131,13 +131,6 @@ checkver_cron() {
 	fi
 }
 
-remove_christmas_cron() {
-	local job='^[[:blank:]]*([[:alnum:]*,/-]+[[:blank:]]+){5}/etc/christmas_tree\.sh[[:blank:]]*(&[[:blank:]]*)?$'
-	if [ -f /etc/crontabs/root ] && grep -Eq "$job" /etc/crontabs/root; then
-		sed -i -E "\|$job|d" /etc/crontabs/root && /etc/init.d/cron restart
-	fi
-}
-
 create_symlink() {
 	if [ ! -f /etc/rc.d/S70wol ]; then
 		/etc/init.d/wol enable
@@ -182,6 +175,34 @@ clear_cache_cron() {
   /etc/init.d/cron restart
 }
 
+normalize_cron_order() {
+  # Keep clear_cache right below checkver, preserving existing schedules
+  # and every other line. Match the command itself, not a mere mention.
+  local cron=/etc/crontabs/root
+  local tmp=/tmp/modgui_cron.$$
+  [ -f "$cron" ] || return
+  if awk '
+    {
+      lines[++n] = $0
+      cmd = ($6 == "sh") ? $7 : $6
+      if (NF >= 6 && $1 !~ /^#/ && cmd == "/usr/share/transformer/scripts/checkver" && !check) check = n
+      if (NF >= 6 && $1 !~ /^#/ && cmd == "/usr/bin/clear_cache" && !clear) clear = n
+    }
+    END {
+      move = (check && clear && clear != check + 1)
+      for (i = 1; i <= n; i++) {
+        if (move && i == clear) continue
+        print lines[i]
+        if (move && i == check) print lines[clear]
+      }
+      exit !move
+    }' "$cron" > "$tmp"; then
+    cat "$tmp" > "$cron"
+    /etc/init.d/cron restart
+  fi
+  rm -f "$tmp"
+}
+
 profile_aliases() {
   if grep -q "clearcache" /etc/profile 2>/dev/null; then
     return
@@ -210,8 +231,8 @@ disable_unused_services() {
 checkver_cron
 disable_unused_services
 clear_cache_cron
+normalize_cron_order
 profile_aliases
-remove_christmas_cron
 create_symlink
 create_wifiledsync_symlink
 setup_bwlimit

@@ -128,5 +128,52 @@ assert(readCron() == '* * * * * echo first\\n')
 ''', initial=None)
 
 
+CHECKVER = '50 6 * * * /usr/share/transformer/scripts/checkver >/dev/null 2>&1\n'
+CLEAR_CACHE = '0 */2 * * * /usr/bin/clear_cache >/dev/null 2>&1\n'
+
+
+class CronOrder(unittest.TestCase):
+    """clear_cache must sit right below checkver, schedules preserved."""
+
+    def run_install(self, initial):
+        source = (ROOT / 'etc/modgui_scripts/03_various.sh').read_text()
+        functions = source[source.index('clear_cache_cron() {'):source.index('\nprofile_aliases() {')]
+        with tempfile.TemporaryDirectory() as tmp:
+            cron = Path(tmp) / 'root'
+            cron.write_text(initial)
+            script = (functions.replace('/etc/crontabs/root', str(cron))
+                      .replace('/etc/init.d/cron restart', 'true')
+                      + '\nclear_cache_cron\nnormalize_cron_order\n')
+            result = subprocess.run(['sh', '-c', script], capture_output=True, text=True, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return cron.read_text()
+
+    def test_inverted_order_is_fixed_preserving_schedules(self):
+        self.assertEqual(self.run_install(CLEAR_CACHE + CHECKVER), CHECKVER + CLEAR_CACHE)
+
+    def test_correct_order_is_unchanged(self):
+        initial = CHECKVER + CLEAR_CACHE
+        self.assertEqual(self.run_install(initial), initial)
+
+    def test_missing_clear_cache_is_added_below_checkver(self):
+        user = '15 3 * * 1 /usr/bin/backup\n'
+        self.assertEqual(self.run_install(CHECKVER + user), CHECKVER + CLEAR_CACHE + user)
+
+    def test_missing_checkver_leaves_clear_cache_alone(self):
+        self.assertEqual(self.run_install(CLEAR_CACHE), CLEAR_CACHE)
+
+    def test_user_lines_and_mentions_are_preserved(self):
+        comment = '# 0 */2 * * * /usr/bin/clear_cache disabled\n'
+        mention = '30 4 * * * echo clear_cache checkver\n'
+        user = '15 3 * * 1 /usr/bin/backup\n'
+        initial = comment + CLEAR_CACHE + user + mention + CHECKVER
+        expected = comment + user + mention + CHECKVER + CLEAR_CACHE
+        self.assertEqual(self.run_install(initial), expected)
+
+    def test_idempotent(self):
+        once = self.run_install(CLEAR_CACHE + CHECKVER)
+        self.assertEqual(self.run_install(once), once)
+
+
 if __name__ == '__main__':
     unittest.main()
