@@ -725,7 +725,7 @@ local card_titles = {
         gateway = T"Modem", broadband = T"Broadband", internet = T"Internet Access",
         wireless = T"Wireless", LAN = T"Local Network", Devices = T"Devices",
         wanservices = T"WAN Services", firewall = T"Firewall", qos = T"QoS",
-        asterisk = T"Asterisk PBX", telephony = T"Telephony", diagnostics = T"Diagnostics",
+        telephony = T"Telephony", diagnostics = T"Diagnostics",
         extensions = T"Extensions", assistance = T"Assistance", lte = T"Mobile",
     usermgr = T"Management", contentsharing = T"Sharing",
         parental = T"Parental Controls", iproutes = T"IP Extras", tod = T"Time of Day",
@@ -734,7 +734,7 @@ local card_titles = {
         natalghelper = T"NAT Helpers", xdsl = T"xDSL Configuration",
         wifiExtender = T"EasyMesh", datausage = T"Data Usage", certificates = T"Paired devices",
         wireguard = T"WireGuard", openvpnserver = T"OpenVPN", tailscale = T"Tailscale",
-        l2tpipsec = T"L2TP/IPsec VPN", speedservice = T"Speed Test", nfc = T"NFC", bwlimit=T"Bandwidth Limiter",
+        l2tpipsec = T"L2TP/IPsec VPN", speedservice = T"Speed Test", bwlimit=T"Bandwidth Limiter",
 }
 html[#html + 1] = '<form class="form-horizontal" method="post" action="modals/modgui-modal.lp">'
 html[#html + 1] = '<legend>' .. T"Card Settings" .. '</legend>'
