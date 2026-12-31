@@ -336,9 +336,9 @@ end
         detail(T"Speed", row[6]); detail(T"Signal", row[7]); detail(T"Connection Time", row[8])
         detail(T"Device Type", row[9]); detail("SSID", row[10])
         return string.format(
-          '<details class="dev-item%s"><summary>%s<span class="dev-name">%s<span class="dev-vendor" data-mac="%s"></span></span><span class="dev-ip">%s</span><i class="fa fa-pencil-alt dev-pencil"></i></summary><div class="dev-details">%s</div></details>',
+          '<details class="dev-item%s"><summary>%s<span class="dev-name">%s<span class="dev-vendor" data-mac="%s"></span></span><span class="dev-ip">%s</span><button type="button" class="dev-pencil" title="%s" aria-label="%s"><i class="fa fa-pencil-alt"></i></button></summary><div class="dev-details">%s</div></details>',
           online and "" or " dev-offline", ui_helper.createSimpleLight(online and "1" or "0", ""),
-          esc(row[2]), esc(row[4]), esc(row[3]), table.concat(details))
+          esc(row[2]), esc(row[4]), esc(row[3]), esc(T"Edit"), esc(T"Edit"), table.concat(details))
       end
       local function group_html(title, icon, rows)
         local items = {}
@@ -363,8 +363,8 @@ end
 .dev-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dev-ip{opacity:.55;font-size:12px}
 .dev-offline{opacity:.45}
-.dev-pencil{opacity:.55;font-size:13px;margin-left:auto;padding:4px;cursor:pointer}
-.dev-pencil:hover{opacity:1}
+.dev-pencil{margin-left:auto;min-width:30px;height:30px;padding:4px 7px;background:rgba(127,127,127,.12);border:1px solid rgba(127,127,127,.55);border-radius:6px;color:inherit;font-size:13px;line-height:1;cursor:pointer;opacity:.85}
+.dev-pencil:hover{opacity:1;background:rgba(127,127,127,.28);border-color:rgba(127,127,127,.9)}
 .dev-vendor{display:block;opacity:.55;font-size:12px}
 .dev-edit{display:none;margin-top:8px}
 .dev-edit.open{display:block}
@@ -410,7 +410,7 @@ $(document).ready(function () {\
       if (input.val() !== input.data("original")) data[key] = input.val();\
     });\
     if (Object.keys(data).length <= 3) {\
-      button.text("✓"); setTimeout(function () { button.text(button.data("label")); }, 1200);\
+      button.text("✓"); setTimeout(function () { box.removeClass("open"); button.text(button.data("label")); }, 900);\
       return;\
     }\
     button.prop("disabled", true).text("...");\
@@ -431,7 +431,7 @@ $(document).ready(function () {\
             .text(data.priority === "1" ? box.data("priority-label") : box.data("normal"));\
         }\
         button.prop("disabled", false).text("✓");\
-        setTimeout(function () { button.text(button.data("label")); }, 1500);\
+        setTimeout(function () { box.removeClass("open"); button.text(button.data("label")); }, 900);\
       },\
       error: function () {\
         button.prop("disabled", false).text("✗");\

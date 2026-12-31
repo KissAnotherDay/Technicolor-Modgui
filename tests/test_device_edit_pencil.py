@@ -20,7 +20,15 @@ class DeviceEditPencil(unittest.TestCase):
     def test_edit_fields_hidden_by_default(self):
         self.assertIn('.dev-edit{display:none', self.source)
         self.assertIn('.dev-edit.open{display:block}', self.source)
-        self.assertIn('fa fa-pencil-alt dev-pencil', self.source)
+        # Boxed button, not a bare icon: clear click target, and
+        # type="button" so it never submits the surrounding form.
+        self.assertIn('<button type="button" class="dev-pencil"', self.source)
+        self.assertIn('<i class="fa fa-pencil-alt"></i></button>', self.source)
+        pencil_css = self.source[self.source.index('.dev-pencil{'):]
+        pencil_css = pencil_css[:pencil_css.index('}')]
+        self.assertIn('border:1px solid', pencil_css)
+        self.assertIn('border-radius:', pencil_css)
+        self.assertIn('min-width:30px', pencil_css)
 
     def test_modal_icons_exist_in_bundled_fontawesome(self):
         # FA5 renamed fa-pencil to fa-pencil-alt; a missing class renders
@@ -42,6 +50,14 @@ class DeviceEditPencil(unittest.TestCase):
         self.assertIn('event.stopPropagation()', handler)
         self.assertIn('item.prop("open", true)', handler)
         self.assertIn('toggleClass("open")', handler)
+
+    def test_save_exits_edit_mode_but_error_stays(self):
+        save = self.source[self.source.index('$(".dev-save")'):]
+        save = save[:save.index('var cache')]
+        # No-change and success both show the check, then close editing.
+        self.assertEqual(save.count('box.removeClass("open")'), 2)
+        error = save[save.index('error: function'):]
+        self.assertNotIn('removeClass', error)
 
     def test_no_new_line_comments_in_script(self):
         script = self.source[self.source.index('<script>'):]
