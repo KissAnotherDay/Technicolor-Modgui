@@ -1,6 +1,7 @@
 
 # Unreleased
 
+- Fix the device list pencil icon not showing (Font Awesome 5 class name)
 - Keep the clear_cache cron job right below the checkver one at installation, preserving existing schedules
 - Remove the christmas_tree LED script
 - Device list: edit fields stay hidden behind a pencil icon, values shown as text

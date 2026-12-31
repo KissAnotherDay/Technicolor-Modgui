@@ -6,8 +6,10 @@ import subprocess
 import tempfile
 import unittest
 
-MODAL = (Path(__file__).resolve().parents[1]
-         / 'decompressed/gui_file/www/docroot/modals/device-modal.lp')
+ROOT = Path(__file__).resolve().parents[1]
+MODAL = ROOT / 'decompressed/gui_file/www/docroot/modals/device-modal.lp'
+FA_CSS = (ROOT / 'decompressed/gui_file/www/docroot/css'
+          / 'font-awesome-all-5.7.2.css')
 
 
 class DeviceEditPencil(unittest.TestCase):
@@ -18,7 +20,16 @@ class DeviceEditPencil(unittest.TestCase):
     def test_edit_fields_hidden_by_default(self):
         self.assertIn('.dev-edit{display:none', self.source)
         self.assertIn('.dev-edit.open{display:block}', self.source)
-        self.assertIn('fa fa-pencil dev-pencil', self.source)
+        self.assertIn('fa fa-pencil-alt dev-pencil', self.source)
+
+    def test_modal_icons_exist_in_bundled_fontawesome(self):
+        # FA5 renamed fa-pencil to fa-pencil-alt; a missing class renders
+        # an invisible glyph, so every icon used here must exist in the CSS.
+        css = FA_CSS.read_text()
+        icons = set(re.findall(r'\bfa (fa-[a-z0-9-]+)', self.source))
+        self.assertIn('fa-pencil-alt', icons)
+        for icon in sorted(icons):
+            self.assertIn('.%s:before' % icon, css, icon)
 
     def test_values_shown_as_text(self):
         self.assertIn('dev-hostname-text', self.source)

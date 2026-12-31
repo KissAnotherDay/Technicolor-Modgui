@@ -336,7 +336,7 @@ end
         detail(T"Speed", row[6]); detail(T"Signal", row[7]); detail(T"Connection Time", row[8])
         detail(T"Device Type", row[9]); detail("SSID", row[10])
         return string.format(
-          '<details class="dev-item%s"><summary>%s<span class="dev-name">%s<span class="dev-vendor" data-mac="%s"></span></span><span class="dev-ip">%s</span><i class="fa fa-pencil dev-pencil"></i></summary><div class="dev-details">%s</div></details>',
+          '<details class="dev-item%s"><summary>%s<span class="dev-name">%s<span class="dev-vendor" data-mac="%s"></span></span><span class="dev-ip">%s</span><i class="fa fa-pencil-alt dev-pencil"></i></summary><div class="dev-details">%s</div></details>',
           online and "" or " dev-offline", ui_helper.createSimpleLight(online and "1" or "0", ""),
           esc(row[2]), esc(row[4]), esc(row[3]), table.concat(details))
       end
