@@ -1,6 +1,6 @@
 -- Latency via fixed ping targets, cached to avoid spam.
 local M = {}
-local CACHE, TTL = "/tmp/modgui_latency.txt", 20
+local CACHE, TTL = "/tmp/modgui_latency.txt", 90
 local function plain(v)
   if string.untaint then v = string.untaint(v) end
   return type(v) == "string" and v or ""
@@ -31,8 +31,8 @@ function M.parse_ping(text)
 end
 local function ping(ip)
   if not ip then return nil end
-  local ok, h = pcall(require("modgui").popen, "ping -c 3 -W 2 " .. ip .. " 2>/dev/null")
-  if not ok then h = io.popen("ping -c 3 -W 2 " .. ip .. " 2>/dev/null") end
+  local ok, h = pcall(require("modgui").popen, "ping -c 3 -W 2 " .. ip)
+  if not ok then h = io.popen("ping -c 3 -W 2 " .. ip) end
   if not h then return nil end
   local text = h:read("*a") or ""
   h:close()
@@ -45,8 +45,8 @@ function M.measure()
     f:close()
     if tonumber(stamp) and os.time() - tonumber(stamp) < TTL and body and body ~= "" then
       local rows = {}
-      for label, avg, jitter, loss in body:gmatch("([^\t]+)\t([^\t]+)\t([^\t]+)\t([^\n]+)") do
-        rows[#rows + 1] = {label = label, avg = tonumber(avg), jitter = tonumber(jitter), loss = tonumber(loss)}
+      for label, ip, avg, jitter, loss in body:gmatch("([^\t]+)\t([^\t]*)\t([^\t]*)\t([^\t]*)\t([^\n]*)") do
+        rows[#rows + 1] = {label = label, ip = ip ~= "" and ip or nil, avg = tonumber(avg), jitter = tonumber(jitter), loss = tonumber(loss)}
       end
       if #rows > 0 then return rows end
     end
@@ -63,7 +63,7 @@ function M.measure()
     local row = {label = target.label, ip = target.ip}
     if result then row.avg, row.jitter, row.loss = result.avg, result.jitter, result.loss end
     rows[#rows + 1] = row
-    lines[#lines + 1] = string.format("%s\t%s\t%s\t%s", row.label,
+    lines[#lines + 1] = string.format("%s\t%s\t%s\t%s\t%s", row.label, row.ip or "",
       row.avg and string.format("%.2f", row.avg) or "", row.jitter and string.format("%.2f", row.jitter) or "",
       row.loss and string.format("%.1f", row.loss) or "")
   end

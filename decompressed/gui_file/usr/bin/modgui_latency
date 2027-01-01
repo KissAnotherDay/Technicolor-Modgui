@@ -1,0 +1,24 @@
+#!/bin/sh
+# Root cron probe: nginx cannot ping, write cache for the GUI.
+out=/tmp/modgui_latency.txt
+tmp=$out.$$
+gw=$(ip route 2>/dev/null | awk '/^default/{print $3; exit}')
+[ -n "$gw" ] || gw=$(uci get -q network.wan.gateway)
+dns=$(awk '/^nameserver/{print $2; exit}' /etc/resolv.conf 2>/dev/null)
+probe() {
+  label=$1; ip=$2
+  avg=""; jitter=""; loss=""
+  if [ -n "$ip" ]; then
+    res=$(ping -c 3 -W 2 "$ip" 2>/dev/null)
+    avg=$(echo "$res" | sed -n 's|.*= [0-9.]*/\([0-9.]*\)/.*|\1|p')
+    loss=$(echo "$res" | sed -n 's/.* \([0-9]*\)% packet loss.*/\1/p')
+    jitter=$(echo "$res" | awk -F'time=' 'NF>1{split($2,a," "); t[++n]=a[1]} END{if(n>1){for(i=2;i<=n;i++){d=t[i]-t[i-1]; if(d<0)d=-d; s+=d} printf "%.2f", s/(n-1)}}')
+  fi
+  printf '%s\t%s\t%s\t%s\t%s\n' "$label" "$ip" "$avg" "$jitter" "$loss" >> "$tmp"
+}
+date +%s > "$tmp"
+probe Gateway "$gw"
+probe DNS "$dns"
+probe Internet 1.1.1.1
+mv "$tmp" "$out"
+chmod 644 "$out"

@@ -1,6 +1,7 @@
 
 # Unreleased
 
+- Fix Wi-Fi health and latency modal layout; measure latency from root cron cache
 - Fix latency ping from web user, Wi-Fi health status light, and private MAC IP from ARP table
 - Add Wi-Fi Health and Latency cards with live refresh
 - Show DHCP lease IP for offline private/spoofed MAC devices in the device list

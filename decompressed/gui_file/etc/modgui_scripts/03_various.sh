@@ -203,6 +203,15 @@ normalize_cron_order() {
   rm -f "$tmp"
 }
 
+latency_cron() {
+  if [ -f /etc/crontabs/root ] && grep -q "modgui_latency" /etc/crontabs/root; then
+    return
+  fi
+  echo "* * * * * /usr/bin/modgui_latency >/dev/null 2>&1" >> /etc/crontabs/root
+  /etc/init.d/cron restart
+  /usr/bin/modgui_latency >/dev/null 2>&1 &
+}
+
 profile_aliases() {
   if grep -q "clearcache" /etc/profile 2>/dev/null; then
     return
@@ -231,6 +240,7 @@ disable_unused_services() {
 checkver_cron
 disable_unused_services
 clear_cache_cron
+latency_cron
 normalize_cron_order
 profile_aliases
 create_symlink
