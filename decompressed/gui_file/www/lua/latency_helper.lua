@@ -31,7 +31,8 @@ function M.parse_ping(text)
 end
 local function ping(ip)
   if not ip then return nil end
-  local h = io.popen("ping -c 3 -W 1 " .. ip .. " 2>/dev/null")
+  local ok, h = pcall(require("modgui").popen, "ping -c 3 -W 2 " .. ip .. " 2>/dev/null")
+  if not ok then h = io.popen("ping -c 3 -W 2 " .. ip .. " 2>/dev/null") end
   if not h then return nil end
   local text = h:read("*a") or ""
   h:close()

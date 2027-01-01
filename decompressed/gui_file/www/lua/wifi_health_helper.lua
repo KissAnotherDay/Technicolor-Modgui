@@ -10,7 +10,7 @@ function M.rows(ui_helper, escape)
   for _, radio in ipairs(M.radios()) do
     local band = radio.supported_frequency_bands ~= "" and radio.supported_frequency_bands or radio.name
     local channel = radio.channel ~= "" and radio.channel or radio.requested_channel
-    local up = radio.oper_state == "Up" or radio.admin_state == "Up"
+    local up = radio.oper_state == "Up" or radio.admin_state == "Up" or (radio.clients and (radio.clients.total or 0) > 0) or channel ~= ""
     local detail = string.format("%s · %s client", channel ~= "" and ("ch " .. channel) or "-",
       tostring(radio.clients and radio.clients.total or 0))
     if radio.error_pct then detail = detail .. string.format(" · %.2f%% err", radio.error_pct) end

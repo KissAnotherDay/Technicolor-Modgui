@@ -147,6 +147,17 @@ local function plain(value)
   return type(value) == "string" and value or ""
 end
 local station_info = {}
+local arp_ip = {}
+do
+  local f = io.open("/proc/net/arp")
+  if f then
+    for line in f:lines() do
+      local ip, mac = line:match("^(%d+%.%d+%.%d+%.%d+)%s+%S+%s+%S+%s+(%S+)")
+      if ip and mac and mac ~= "00:00:00:00:00:00" then arp_ip[mac:lower()] = ip end
+    end
+    f:close()
+  end
+end
 local host_info = {}
 do
   local function plain(value)
@@ -164,7 +175,7 @@ do
       -- IPv4 only carries connected/stale addresses; a private/spoofed MAC
       -- record can be offline while its DHCP lease still knows the IP.
       local ip = plain(host.IPv4):match("%S+") or plain(host.IPAddress):match("%S+")
-        or plain(host.DhcpLeaseIP):match("%S+") or ""
+        or plain(host.DhcpLeaseIP):match("%S+") or arp_ip[plain(host.MACAddress):lower():gsub("-", ":")] or ""
       host_info[plain(host.MACAddress):lower():gsub("-", ":")] = {
         name = plain(host.FriendlyName), priority = plain(host.Priority),
         type = plain(host.DeviceType), ip = ip,
