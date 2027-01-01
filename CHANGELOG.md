@@ -1,6 +1,8 @@
 
 # Unreleased
 
+- Add Wi-Fi Health and Latency cards with live refresh
+- Show DHCP lease IP for offline private/spoofed MAC devices in the device list
 - Device list edit pencil is now a boxed button with a clear click target, and saving exits edit mode
 - Fix the device list pencil icon not showing (Font Awesome 5 class name)
 - Keep the clear_cache cron job right below the checkver one at installation, preserving existing schedules

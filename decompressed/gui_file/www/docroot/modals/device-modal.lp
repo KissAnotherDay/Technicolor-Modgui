@@ -161,9 +161,13 @@ do
   end
   for _, host in ipairs(rows("rpc.hosts.host.")) do
     if plain(host.MACAddress) ~= "" then
-      host_info[plain(host.MACAddress):lower()] = {
+      -- IPv4 only carries connected/stale addresses; a private/spoofed MAC
+      -- record can be offline while its DHCP lease still knows the IP.
+      local ip = plain(host.IPv4):match("%S+") or plain(host.IPAddress):match("%S+")
+        or plain(host.DhcpLeaseIP):match("%S+") or ""
+      host_info[plain(host.MACAddress):lower():gsub("-", ":")] = {
         name = plain(host.FriendlyName), priority = plain(host.Priority),
-        type = plain(host.DeviceType),
+        type = plain(host.DeviceType), ip = ip,
       }
     end
   end
@@ -210,6 +214,10 @@ local devices_filter = function(data)
 
   local speed = tonumber(data["Speed"])
   data["Speed"] = speed and speed > 0 and format("%s Mbps", speed) or "-"
+  if plain(data["IPv4"]) == "" then
+    local host = host_info[plain(data["MACAddress"]):lower():gsub("-", ":")]
+    if host and host.ip ~= "" then data["IPv4"] = host.ip end
+  end
   local info = station_info[plain(data["MACAddress"]):lower()]
   if info then
     data["Signal"] = info.rssi .. " dBm" .. (info.standard ~= "" and (" · " .. info.standard) or "")

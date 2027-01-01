@@ -5077,3 +5077,21 @@ msgstr "Info Wi-Fi 6"
 
 
 
+
+msgid "Wi-Fi Health"
+msgstr "Salute Wi-Fi"
+
+msgid "Latency"
+msgstr "Latenza"
+
+msgid "Traffic"
+msgstr "Traffico"
+
+msgid "Target"
+msgstr "Destinazione"
+
+msgid "Average"
+msgstr "Media"
+
+msgid "Packet loss"
+msgstr "Perdite pacchetti"
