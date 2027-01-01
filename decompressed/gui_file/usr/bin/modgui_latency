@@ -19,6 +19,6 @@ probe() {
 date +%s > "$tmp"
 probe Gateway "$gw"
 probe DNS "$dns"
-probe Internet 1.1.1.1
+probe google.com google.com
 mv "$tmp" "$out"
 chmod 644 "$out"

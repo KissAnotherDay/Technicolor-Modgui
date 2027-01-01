@@ -87,8 +87,6 @@ local check_rule = {
 	{ name = 'datausageajax', target = '/ajax/datausage.lua' },
 	{ name = 'ethernetspeedmodal', target = '/modals/ethernet-speed-modal.lp' },
 	{ name = 'ajaxethernetcard', target = '/ajax/ethernet.lua' },
-	{ name = 'wifihealthmodal', target = '/modals/wifi-health-modal.lp' },
-	{ name = 'ajaxwifihealthcard', target = '/ajax/wifi_health.lua' },
 	{ name = 'latencymodal', target = '/modals/latency-modal.lp' },
 	{ name = 'ajaxlatencycard', target = '/ajax/latency.lua' },
 }
@@ -188,7 +186,6 @@ local card_check_rule = {
 	{ name = 'certificates_card', card = '021_certificates.lp', modal = 'certificateslists' },
 	{ name = 'wifiExtender_card', card = '020_wifiExtender.lp', modal = 'easyMeshConfiguration' },
 	{ name = 'ethernet_card', card = '023_ethernet.lp', modal = 'ethernetspeedmodal' },
-	{ name = 'wifihealth_card', card = '024_wifihealth.lp', modal = 'wifihealthmodal' },
 	{ name = 'latency_card', card = '025_latency.lp', modal = 'latencymodal' },
 }
 

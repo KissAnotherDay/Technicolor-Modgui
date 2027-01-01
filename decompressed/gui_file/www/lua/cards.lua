@@ -48,7 +48,6 @@ local function get_config()
   -- Cards must show even before web registration runs.
   for _, fallback in ipairs({
     {card = "023_ethernet.lp", modal = "/modals/ethernet-speed-modal.lp"},
-    {card = "024_wifihealth.lp", modal = "/modals/wifi-health-modal.lp"},
     {card = "025_latency.lp", modal = "/modals/latency-modal.lp"},
   }) do
     local name = clean_card(fallback.card)

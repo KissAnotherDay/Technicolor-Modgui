@@ -1,9 +1,10 @@
 
 # Unreleased
 
-- Fix Wi-Fi health and latency modal layout; measure latency from root cron cache
-- Fix latency ping from web user, Wi-Fi health status light, and private MAC IP from ARP table
-- Add Wi-Fi Health and Latency cards with live refresh
+- Remove the added Wi-Fi card; latency Internet target is now google.com
+- Fix latency modal layout; measure latency from root cron cache
+- Fix latency ping from web user and private MAC IP from ARP table
+- Add Latency card with live refresh
 - Show DHCP lease IP for offline private/spoofed MAC devices in the device list
 - Device list edit pencil is now a boxed button with a clear click target, and saving exits edit mode
 - Fix the device list pencil icon not showing (Font Awesome 5 class name)

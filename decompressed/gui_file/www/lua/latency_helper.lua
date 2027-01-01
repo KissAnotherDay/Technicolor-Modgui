@@ -55,7 +55,7 @@ function M.measure()
   local targets = {
     {label = "Gateway", ip = ipv4(get("rpc.network.interface.@wan.nexthop"))},
     {label = "DNS", ip = ipv4(dns)},
-    {label = "Internet", ip = "1.1.1.1"},
+    {label = "google.com", ip = "google.com"},
   }
   local rows, lines = {}, {}
   for _, target in ipairs(targets) do
